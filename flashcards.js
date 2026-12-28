@@ -130,8 +130,8 @@ const box=(r,o)=>({x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height});
 const el=h=>{const d=document.createElement('div');d.className='fin';d.innerHTML=h;return d};
 function open(k,b){if(busy||main)return;const c=CARDS[k];dlg.setAttribute('aria-label',plain(c.h));dlg.innerHTML='';dlg.showModal();dlg.classList.remove('bye');
  const back=el(`<div class="ftop">${bar(c.file)}<button type="button" class="fx" data-focus aria-label="Close">×</button></div><div class="fbody${c.pr?' cls':''}"><div class="ftxt"><h3>${c.h}</h3><p>${c.p}</p>${c.good?`<p class="good">${c.good}</p>`:''}${did(c.did)}${links(c)}${c.note?`<p class="note">${c.note}</p>`:''}</div>${c.pr?`<div class="minis n${c.pr.length}">${c.pr.map((p,i)=>`<button type="button" class="mini" data-m="${i}" style="${c.cloth}"><span class="fwin"><b>${p.t}</b></span></button>`).join('')}</div>`:stage(c,c.file)}</div>`);
- const vw=()=>({w:Math.min(1100,innerWidth-24),h:Math.min(680,innerHeight-24)});
- main=flip(dlg,()=>box(b.getBoundingClientRect(),{left:0,top:0}),()=>{const s=vw();return{x:(innerWidth-s.w)/2,y:(innerHeight-s.h)/2,...s}},face(c),back,'inset:0;margin:auto;width:min(1100px,calc(100vw - 24px));height:min(680px,calc(100dvh - 24px))');
+ const vw=()=>({w:Math.min(1100,dlg.clientWidth-24),h:Math.min(680,innerHeight-24)});
+ main=flip(dlg,()=>box(b.getBoundingClientRect(),{left:0,top:0}),()=>{const s=vw();return{x:(dlg.clientWidth-s.w)/2,y:(innerHeight-s.h)/2,...s}},face(c),back,'inset:0;margin:auto;width:min(1100px,calc(100% - 24px));height:min(680px,calc(100dvh - 24px))');
  main.key=k;main.src=b;b.style.visibility='hidden';main.ready=()=>{main.ready=null;if(c.demo)main.stop=demo(back.querySelector('.stg'),c.demo)};
  back.querySelector('.fx').onclick=close;back.querySelectorAll('.mini').forEach(m=>m.onclick=()=>project(c,+m.dataset.m,m,back));mark('#'+k)}
 function project(c,i,m,back){if(busy||sub)return;const p=c.pr[i],n=c.pr.length,body=back.querySelector('.fbody');
