@@ -115,6 +115,26 @@ const hinter=btns=>{let off=0;const tm=new Map(),clear=b=>{(tm.get(b)||[]).forEa
  btns.forEach(b=>io.observe(b));return()=>{off=1;io.disconnect();btns.forEach(clear);s.remove()}};
 const hints=[...document.querySelectorAll('.deck')].map(d=>hinter([...d.children]));
 const stopHints=()=>{while(hints.length)hints.pop()()};let miniSeen=0,miniStop=null;
+/* ---------- cards that flip in place ---------- */
+/* To add an event: add a line here. kind, name, place, date, what I did, [button, link], fabric. */
+const EVENTS=[
+['AI Club','Officer','George Mason University','2026 to 2027','I run outreach, social media and promotion for the club’s workshops, speakers and AI events.',0,g('#8FB2D3')],
+['Office visit','CrowdStrike open house','Arlington, VA','October 2026','I visited their office with the AI Club. We met the team and learned about their internships. I wrote the club’s post about it.',0,u('redcheck',64)],
+['Challenge','Challenge+X','George Mason University','Fall 2026','Eight weeks with Team Trailblazers, building a site for the Immigrant Hall of Honor. We were one of three winning teams, and now I intern there.',['See what we built','#ihh'],u('windowpane',56)],
+['Hackathon','Patriot HackFest','Online, George Mason','November 2026','The theme was life underground. My team built Hollow Twin, and I made the family watch.',['See Hollow Twin','#hollow'],u('tartan',90)],
+['Hackathon','VTHacks 14','Virginia Tech','Fall 2026','My team built MediZ, which turns a drug label into a guide patients can read.',['See MediZ','#mediz'],u('greentartan',90)],
+['Hackathon','AWS Summit','Washington, DC','Summer 2026','I heard from companies like Red Hat, Elastic and Anthropic, then built SaferSync with three teammates.',['See SaferSync','#safersync'],g('#6B0F1A')]];
+const ASKS=[
+['Where could it help?','AI can read X-rays and CT scans. That helps most in places where specialists are hard to find.','Chhaperia & Khanna, 2024'],
+['What gets in the way?','High costs, data that leaves people out, unclear rules, and patients who have had little access to technology.','Riaz et al., 2024; Chhaperia & Khanna, 2024'],
+['Will it replace doctors?','No. A person still has to check its work. The goal is to help doctors, not replace them.','Samathoti et al., 2025']];
+const flipper=(host,list,cls,front,backside)=>{if(!host)return;const all=list.map(x=>{const d=document.createElement('div');d.className='flip '+cls;d.innerHTML=`<div class="fi"><button type="button" class="fa" aria-expanded="false">${front(x)}</button><div class="fz" inert>${backside(x)}<button type="button">Flip back</button></div></div>`;
+  const fa=d.querySelector('.fa'),fz=d.querySelector('.fz'),set=(on,focus)=>{stop();d.classList.toggle('on',on);fa.inert=on;fz.inert=!on;fa.setAttribute('aria-expanded',on);if(focus)(on?fz.querySelector('button'):fa).focus({preventScroll:true})};
+  fa.onclick=()=>set(true,true);fz.onclick=e=>{if(!e.target.closest('a'))set(false,true)};host.append(d);return d}),h=hinter(all);let done=0;function stop(){if(!done){done=1;h()}}};
+flipper(document.getElementById('asks'),ASKS,'ask',x=>`<b>${x[0]}</b>`,x=>`<span>${x[1]}</span><small>${x[2]}</small>`);
+document.querySelectorAll('.ask .fa').forEach(e=>e.style.cssText=u('pinstripe',22));
+flipper(document.getElementById('rail'),EVENTS,'badge',x=>`<span class="top" style="${x[6]}"></span><span class="bd"><span class="kind">${x[0]}</span><b>${x[1]}</b><span class="at">${x[2]}<br>${x[3]}</span></span>`,x=>`<span>${x[4]}</span>${x[5]?`<a class="btn full" href="${x[5][1]}">${x[5][0]}</a>`:''}`);
+document.querySelectorAll('.badge').forEach((d,i)=>{const t=document.createElement('style');d.id='badge-'+i;t.textContent=`#badge-${i}{--strap:${EVENTS[i][6].replace('background:','')}}`;document.head.append(t)});
 const dlg=document.createElement('dialog');dlg.className='fdlg';document.body.append(dlg);
 let busy=0,main=null,sub=null;
 const mark=u=>{try{history.replaceState(null,'',u)}catch{}};
