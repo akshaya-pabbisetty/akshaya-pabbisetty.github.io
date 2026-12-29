@@ -44,7 +44,7 @@ async function reply(q){past.push({role:'user',content:q});if(CHAT_URL){try{cons
 /* ---------- where is the page empty? ---------- */
 const C=8;
 const world={ok:0};
-const SOLID='img,svg,video,button,input,textarea,.win,.say,.fc,.badge,.ask,.alert,.reply,.btn,.album,.hero .card';
+const SOLID='img,svg,video,button,input,textarea,.win,.say,.fc,.badge,.ask,.alert,.reply,.btn,.album,.hero .page';
 function survey(bw,bh){const W=document.documentElement.clientWidth,H=document.documentElement.scrollHeight,cols=Math.floor(W/C),rows=Math.ceil(H/C),sy=scrollY,sat=new Int32Array((cols+1)*(rows+1)),hit=new Uint8Array(cols*rows),pad=7;
  const add=r=>{if(r.width<2||r.height<2)return;const x0=Math.max(0,Math.floor((r.left-pad)/C)),x1=Math.min(cols-1,Math.floor((r.right+pad)/C)),y0=Math.max(0,Math.floor((r.top+sy-pad)/C)),y1=Math.min(rows-1,Math.floor((r.bottom+sy+pad)/C));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)hit[y*cols+x]=1};
  const roots=document.querySelectorAll('body>header,body>ul,body>.modes,main,body>footer'),rg=document.createRange();
@@ -54,7 +54,7 @@ function survey(bw,bh){const W=document.documentElement.clientWidth,H=document.d
  const hw=Math.ceil(bw/2/C),up=Math.ceil(bh/C),stand=new Uint8Array(cols*rows);
  for(let y=up;y<rows-1;y++)for(let x=0;x<cols;x++){const px=(x+.5)*C;if(px<bw/2-2||px>W-bw/2+2)continue;const a=Math.max(0,Math.floor((px-bw/2)/C)),b=Math.min(cols-1,Math.floor((px+bw/2-1)/C));if(!sum(a,y-up,b,y))stand[y*cols+x]=1}
  /* light or dark floor, for the footprints */
- const bands=[...document.querySelectorAll('body>header,body>.modes,body>ul,main>section,main>.trim,body>.trim,body>footer')].map(e=>{const r=e.getBoundingClientRect(),m=getComputedStyle(e).backgroundColor.match(/[\d.]+/g)||[255,255,255],a=m.length>3?+m[3]:1;return[r.top+sy,r.bottom+sy,a<.5?255:(+m[0]*.3+m[1]*.59+m[2]*.11)]});
+ const bands=[...document.querySelectorAll('body>header,body>.modes,body>ul,main>section,main>.trim,body>.trim,body>footer')].map(e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);if(cs.backgroundImage!=='none')return[r.top+sy,r.bottom+sy,200];const m=cs.backgroundColor.match(/[\d.]+/g)||[255,255,255],a=m.length>3?+m[3]:1;return[r.top+sy,r.bottom+sy,a<.5?255:(+m[0]*.3+m[1]*.59+m[2]*.11)]});
  Object.assign(world,{ok:1,W,H,cols,rows,stand,sum,up,free:(px,py)=>{const x=Math.floor(px/C),y=Math.floor(py/C);return x>=0&&x<cols&&y>=0&&y<rows&&!!stand[y*cols+x]},tone:y=>{const b=bands.find(b=>y>=b[0]&&y<b[1]);return b?b[2]:255}})}
 /* steps from one spot to every other spot she can reach through empty space */
 function flood(px,py,y0,y1){const{cols,stand}=world,a=Math.max(0,Math.floor(y0/C)),b=Math.min(world.rows-1,Math.floor(y1/C)),from=new Int32Array(cols*(b-a+1)).fill(-1),dist=new Float32Array(cols*(b-a+1));let sx=Math.floor(px/C),sy=Math.floor(py/C);
@@ -72,7 +72,7 @@ body{position:relative}.myard{position:absolute;inset:0;overflow:hidden;overflow
 #mini.held>button{cursor:grabbing}#mini>button:focus-visible{outline:3px solid #3B82C4;outline-offset:2px}
 #mini::before{content:"";position:absolute;z-index:-1;left:27%;right:27%;top:85.500%;height:11px;border-radius:50%;background:radial-gradient(rgba(12,20,40,.3),transparent 70%)}
 .mstep{position:absolute;z-index:1;width:6px;height:11px;margin:-6px 0 0 -3px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;opacity:0;pointer-events:none;animation:mfade 7s linear}
-@keyframes mfade{0%{opacity:0}4%{opacity:.13}55%{opacity:.09}100%{opacity:0}}
+@keyframes mfade{0%{opacity:0}4%{opacity:.07}55%{opacity:.05}100%{opacity:0}}
 .mhi,.mchat{position:fixed;z-index:21;background:#fff;color:#14213D;box-shadow:0 0 0 2px #14213D,0 16px 40px rgba(12,20,40,.3);font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}
 .mhi{padding:9px 17px;border-radius:20px;font-weight:500;font-size:16px;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;scale:.7;transform-origin:50% 100%;transition:opacity .18s,scale .25s cubic-bezier(.3,1.7,.5,1)}
 .mhi.on{opacity:1;scale:1}
@@ -127,7 +127,7 @@ function start(){
  const seen=()=>placed&&y-bh>=scrollY+NAV-4&&y<=scrollY+vh()-4&&x>0&&x<world.W;
  /* the best empty spot on screen right now */
  function spot(reach,wander){const{cols,stand,sum,up}=world,t=Math.ceil((scrollY+NAV+bh)/C),b=Math.floor((scrollY+vh()-14)/C),aim=scrollY+vh()*.66;let best=null,bs=-1e9;for(let r=t;r<=b;r++)for(let c=0;c<cols;c++){if(!stand[r*cols+c])continue;const px=(c+.5)*C,py=(r+.5)*C;let s=-Math.abs(py-aim)*.1;
-   const a0=Math.max(0,c-Math.ceil(bw/C)),a1=Math.min(cols-1,c+Math.ceil(bw/C));if(r<world.rows-3&&!sum(a0,Math.max(0,r-up-2),a1,Math.min(world.rows-1,r+2)))s+=34;if(world.tone(py)>235)s+=22;
+   const a0=Math.max(0,c-Math.ceil(bw/C)),a1=Math.min(cols-1,c+Math.ceil(bw/C));if(r<world.rows-3&&!sum(a0,Math.max(0,r-up-2),a1,Math.min(world.rows-1,r+2)))s+=34;if(world.tone(py)>235)s+=62;
    if(reach&&reach.has(c,r))s+=70-reach.dist(c,r)*.035;else if(placed)s-=Math.hypot(px-x,py-y)*.02;if(mx!==null&&Math.abs(mx-px)<110&&my+scrollY>py-bh-50&&my+scrollY<py+50)s-=60;if(wander){const d=Math.hypot(px-x,py-y);if(d<90)s-=120;s+=Math.random()*46}
    if(s>bs){bs=s;best=[c,r,px,py]}}return best}
  const put=()=>{el.style.transform=`translate3d(${(x-CW/2).toFixed(1)}px,${(y-FEET-lift).toFixed(1)}px,0)`;el.style.opacity=fade};let lift=0;
@@ -186,7 +186,7 @@ function start(){
  /* ---------- the dress-up game ---------- */
  const NAMES={top:[['knit','Black knit over a shirt'],['blouse','White blouse'],['cardi','Taupe cardigan']],pants:[['black','Black trousers'],['gray','Gray trousers'],['wine','Burgundy trousers']],bag:[['tote','Black tote'],['brown','Brown shoulder bag'],[null,'No bag']],glasses:[[true,'Glasses'],[false,'No glasses']]};
  let pics=null;
- function closet(){if(document.querySelector('dialog.dress'))return;shut(true);hi.classList.remove('on');const D=mk('dialog','dress',`<div class="bar ui"><i></i><i></i><i></i><span>my_closet.app</span><button type="button" class="dx" aria-label="Close">×</button></div><div class="db"><div class="ds">${S?'<canvas aria-hidden="true"></canvas>':'<img alt="">'}<p class="dsay" role="status"></p></div><div class="dc"><h2>Pick my <mark>outfit</mark></h2><p class="aside">(${S?'drag me to spin me around':'choose a look'})</p><h3>Full outfits</h3><div class="dl"></div>${S?'<h3>Or mix and match</h3><div class="dm"></div>':''}<div class="df">${S?'<button type="button" class="btn dr">Surprise me</button>':''}<button type="button" class="btn full dn">Done</button></div></div></div>`);D.setAttribute('aria-label','Pick my outfit');
+ function closet(){if(document.querySelector('dialog.dress'))return;shut(true);hi.classList.remove('on');const D=mk('dialog','dress',`<div class="bar ui"><i></i><i></i><i></i><span>my_closet.app</span><button type="button" class="dx" aria-label="Close">×</button></div><div class="db"><div class="ds">${S?'<canvas aria-hidden="true"></canvas>':`<img src="images/mini-${LOOK.id||'cardi'}.png" alt="">`}<p class="dsay" role="status"></p></div><div class="dc"><h2>Pick my <mark>outfit</mark></h2><p class="aside">(${S?'drag me to spin me around':'choose a look'})</p><h3>Full outfits</h3><div class="dl"></div>${S?'<h3>Or mix and match</h3><div class="dm"></div>':''}<div class="df">${S?'<button type="button" class="btn dr">Surprise me</button>':''}<button type="button" class="btn full dn">Done</button></div></div></div>`);D.setAttribute('aria-label','Pick my outfit');
   const looks=[...B.LOOKS,...MODEL?[B.LEHENGA]:[]],same=(a,b)=>['top','pants','bag','glasses'].every(k=>(a[k]||null)===(b[k]||null));let G=null,yaw=0,vy=0,spin=0,drag=null,r=0,tt=0,cur={...LOOK},gl=0;const say=D.querySelector('.dsay');
   const lines=['Love this one.','Ooh, good choice.','I’d wear this to a summit.','Ready for an office visit.','This is so me.'];let li=0;
   const draw=()=>{D.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',same(looks[b.dataset.l],cur)));D.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',(cur[b.dataset.k]??null)===NAMES[b.dataset.k][b.dataset.i][0]||(b.dataset.k==='glasses'&&!!cur.glasses===NAMES.glasses[b.dataset.i][0])))};
