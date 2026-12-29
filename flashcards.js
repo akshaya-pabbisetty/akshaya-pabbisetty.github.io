@@ -123,7 +123,8 @@ const EVENTS=[
 ['Office visit','CrowdStrike','Arlington, VA','October 2026','I visited their office with the AI Club. We met the team and learned about their internships.',0,u('redcheck',64),0],
 ['Summit','AWS Summit','Washington, DC','Summer 2026','I heard from companies like Red Hat, Elastic and Anthropic, and entered the hackathon with three teammates.','#safersync',g('#6B0F1A'),0],
 ['Hackathon','Patriot HackFest','Online, George Mason','November 2026','The theme was life underground. My team planned, built and filmed our idea together.','#hollow',u('tartan',90),0],
-['Hackathon','VTHacks 14','Virginia Tech','Fall 2026','A student hackathon at Virginia Tech. I went with a team and we built our project together.','#mediz',u('greentartan',90),0]];
+['Hackathon','VTHacks 14','Virginia Tech','Fall 2026','A student hackathon at Virginia Tech. I went with a team and we built our project together.','#mediz',u('greentartan',90),0],
+['Hackathon','PatriotHacks','George Mason University','February 2026','George Mason’s Valentine’s weekend hackathon, held together with HackFax.',0,u('pinstripe',22),0]];
 const ASKS=[
 ['Where could it help?','AI can read X-rays and CT scans. That helps most in places where specialists are hard to find.','Chhaperia & Khanna, 2024'],
 ['What gets in the way?','High costs, data that leaves people out, unclear rules, and patients who have had little access to technology.','Riaz et al., 2024; Chhaperia & Khanna, 2024'],
