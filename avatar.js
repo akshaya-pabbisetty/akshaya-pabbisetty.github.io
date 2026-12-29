@@ -1,13 +1,15 @@
-/* Mini Akshaya: walks along the bottom of the page, looks at the cursor, says hi, and answers questions in a speech bubble.
+/* Mini Akshaya: strolls through the empty space on the page, follows the reader, chats, and can change clothes.
    Answers come from the FACTS list below. To connect a real AI later, put the address of the chat server in CHAT_URL.
    The key must stay on that server. Never put an API key in this file: everyone can read it. */
+(()=>{
 const CHAT_URL='';
-const here=document.currentScript,OUTFIT=/modeling/.test(location.pathname)?'lehenga':'work',HOME=OUTFIT==='work'?'':'index.html';
+const here=document.currentScript,MODEL=/modeling/.test(location.pathname),HOME=MODEL?'index.html':'';
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}}};
-/* [words to look for, answer, [button, link]] : the first match with the most hits wins */
 const MAIL=['Email me','mailto:akshayapabbisetty@gmail.com'];
+/* [words to look for, answer, [button, link]] : the entry with the most hits wins */
 const FACTS=[
+[/\b(outfit|outfits|clothes|dress up|wear|wearing|change your|closet|style|fashion)\b/g,'You get to pick! Open my closet and choose a full outfit, or mix and match.',['Open my closet','#dress']],
 [/\b(real|human|bot|robot|chatbot|are you ai|an ai|chatgpt|claude|actually you)\b/g,'I’m a little chatbot version of Akshaya, not the real one. I only know what’s on this website. For anything else, email the real me.',MAIL],
 [/\b(home address|where do you live|phone|your number|your age|how old|birthday|boyfriend|girlfriend|dating|are you single|married|snap|snapchat|password|salary|gpa)\b/g,'I keep that private. If it’s for work or school, you can email the real me.',MAIL],
 [/\b(intern|internship|internships|hire|hiring|job|jobs|available|availability|recruit|recruiter|recruiting|open to|full.?time|co-?op)\b/g,'Yes, I’m open to internships in software engineering and AI. The fastest way to reach me is email or the form at the bottom of the page.',['Go to contact','#contact']],
@@ -22,39 +24,68 @@ const FACTS=[
 [/\b(project|projects|built|build|portfolio|apps?|hackathon|hackathons|made)\b/g,'My favorites are Hollow Twin, MediZ, SaferSync and the Immigrant Hall of Honor site. Click a card and it flips open with a film of the real app.',['See my projects','#projects']],
 [/\b(class|classes|course|courses|coursework|data structures|cs ?\d+|minesweeper|malloc|school project)\b/g,'I’ve taken computer systems, data structures, low-level C and data analysis in R. Each class card has small projects you can play with.',['See my classes','#class']],
 [/\b(skill|skills|language|languages|python|java|javascript|typescript|react|code in|tech stack|stack|tools)\b/g,'I write Python, Java, C, TypeScript, JavaScript and R. I also use React, AWS, the Gemini API, Git and Linux.',['See what I built with them','#projects']],
-[/\b(club|crowdstrike|event|events|office|visit|visits|badge|badges|officer|marketing)\b/g,'I’m an officer in the AI Club at Mason, where I run outreach, social media and promotion. We also visit offices, like CrowdStrike’s in Arlington.',['See my badges','#badges']],
+[/\b(club|crowdstrike|event|events|office|visit|visits|badge|badges|officer|marketing)\b/g,'I go to hackathons, summits and office visits, like CrowdStrike’s in Arlington. I’m also an officer in the AI Club at Mason, where I run outreach, social media and promotion.',['See my badges','#badges']],
 [/\b(work|worked|experience|resume|blogiq|assistant)\b/g,'I’m a web development intern at the Immigrant Hall of Honor and a research assistant at George Mason. Before that I interned at BlogIQ.ai.',['See my experience','#experience']],
 [/\b(win|won|winner|award|awards|prize|achievements?|scholarship)\b/g,'My team was one of three winners in the Immigrant Hall of Honor’s Challenge+X challenge. I also made the Dean’s List and have the Mason Excellence Scholarship.',['See my badges','#badges']],
 [/\b(school|college|university|mason|gmu|major|study|studying|graduat\w*|degree|year|student|honors)\b/g,'I study computer science at George Mason University, in the Honors College. I graduate in May 2029.',['See my experience','#experience']],
-[/\b(model|modeling|modelling|photo|photos|pictures|shoot|lehenga|saree|sari|outfit|clothes|wearing)\b/g,'I model too. The photos have their own page, with lehengas, sarees and studio shoots.',['See the photos','modeling.html']],
+[/\b(model|modeling|modelling|photo|photos|pictures|shoot|lehenga|saree|sari|photoshoot)\b/g,'I model too. The photos have their own page, with lehengas, sarees and studio shoots.',['See the photos','modeling.html']],
 [/\b(github|repo|repos|source)\b/g,'My GitHub has the same projects, plus videos of each one. My class code stays private.',['Open my GitHub','https://github.com/akshaya-pabbisetty']],
 [/\b(who are you|about you|about yourself|yourself|introduce|akshaya|tell me more|what do you do)\b/g,'I’m Akshaya. I study computer science at George Mason, research how AI can test emergency alerts, and build apps at hackathons.',['See my work','#projects']],
 [/\b(thanks|thank you|thx|cool|awesome|love|nice|amazing|great|cute)\b/g,'Thank you! Want to see something else?'],
 [/\b(bye|goodbye|see you|later|gtg)\b/g,'Bye! Thanks for stopping by.'],
-[/\b(hi|hey|hello|hola|yo|sup|namaste|good (morning|evening|afternoon))\b/g,'Hi! Ask me about my research, my projects or internships.']];
-const CHIPS=['What do you research?','Show me a project','Are you open to internships?','What’s the AI Club?'];
+[/\b(hi|hey|hello|hola|yo|sup|namaste|good (morning|evening|afternoon))\b/g,'Hi! Ask me about my research, my projects or internships.']
+];
+const CHIPS=['What do you research?','Show me a project','Are you open to internships?','What events have you been to?'];
 const answer=q=>{q=' '+q.toLowerCase().replace(/[’']/g,'')+' ';let best=null,n=0;for(const f of FACTS){const h=(q.match(f[0])||[]).length;if(h>n){n=h;best=f}}return best?[best[1],best[2]]:['I don’t know that one. I only know what’s on this website, but the real me can answer.',MAIL]};
 const past=[];
 async function reply(q){past.push({role:'user',content:q});if(CHAT_URL){try{const r=await fetch(CHAT_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:past.slice(-10)}),signal:AbortSignal.timeout(20000)});const j=await r.json();if(r.ok&&j.reply){past.push({role:'assistant',content:j.reply});return[j.reply,answer(q)[1]]}}catch{}}
  await new Promise(r=>setTimeout(r,calm?0:650));const a=answer(q);past.push({role:'assistant',content:a[0]});return a}
 
+/* ---------- where is the page empty? ---------- */
+const C=8;
+const world={ok:0};
+const SOLID='img,svg,video,button,input,textarea,.win,.say,.fc,.badge,.ask,.alert,.reply,.btn,.album,.hero .card';
+function survey(bw,bh){const W=document.documentElement.clientWidth,H=document.documentElement.scrollHeight,cols=Math.floor(W/C),rows=Math.ceil(H/C),sy=scrollY,sat=new Int32Array((cols+1)*(rows+1)),hit=new Uint8Array(cols*rows),pad=7;
+ const add=r=>{if(r.width<2||r.height<2)return;const x0=Math.max(0,Math.floor((r.left-pad)/C)),x1=Math.min(cols-1,Math.floor((r.right+pad)/C)),y0=Math.max(0,Math.floor((r.top+sy-pad)/C)),y1=Math.min(rows-1,Math.floor((r.bottom+sy+pad)/C));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)hit[y*cols+x]=1};
+ const roots=document.querySelectorAll('body>header,body>ul,body>.modes,main,body>footer'),rg=document.createRange();
+ roots.forEach(root=>{root.querySelectorAll(SOLID).forEach(e=>{if(!e.closest('.stk'))add(e.getBoundingClientRect())});const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){if(!n.data.trim()||n.parentElement.closest('style,script,.fc,.flip,.win,.stk'))continue;rg.selectNodeContents(n);for(const r of rg.getClientRects())add(r)}});
+ for(let y=0;y<rows;y++)for(let x=0,s=0;x<cols;x++){s+=hit[y*cols+x];sat[(y+1)*(cols+1)+x+1]=sat[y*(cols+1)+x+1]+s}
+ const sum=(x0,y0,x1,y1)=>sat[(y1+1)*(cols+1)+x1+1]-sat[y0*(cols+1)+x1+1]-sat[(y1+1)*(cols+1)+x0]+sat[y0*(cols+1)+x0];
+ const hw=Math.ceil(bw/2/C),up=Math.ceil(bh/C),stand=new Uint8Array(cols*rows);
+ for(let y=up;y<rows-1;y++)for(let x=0;x<cols;x++){const px=(x+.5)*C;if(px<bw/2-2||px>W-bw/2+2)continue;const a=Math.max(0,Math.floor((px-bw/2)/C)),b=Math.min(cols-1,Math.floor((px+bw/2-1)/C));if(!sum(a,y-up,b,y))stand[y*cols+x]=1}
+ /* light or dark floor, for the footprints */
+ const bands=[...document.querySelectorAll('body>header,body>.modes,body>ul,main>section,main>.trim,body>.trim,body>footer')].map(e=>{const r=e.getBoundingClientRect(),m=getComputedStyle(e).backgroundColor.match(/[\d.]+/g)||[255,255,255],a=m.length>3?+m[3]:1;return[r.top+sy,r.bottom+sy,a<.5?255:(+m[0]*.3+m[1]*.59+m[2]*.11)]});
+ Object.assign(world,{ok:1,W,H,cols,rows,stand,sum,up,free:(px,py)=>{const x=Math.floor(px/C),y=Math.floor(py/C);return x>=0&&x<cols&&y>=0&&y<rows&&!!stand[y*cols+x]},tone:y=>{const b=bands.find(b=>y>=b[0]&&y<b[1]);return b?b[2]:255}})}
+/* steps from one spot to every other spot she can reach through empty space */
+function flood(px,py,y0,y1){const{cols,stand}=world,a=Math.max(0,Math.floor(y0/C)),b=Math.min(world.rows-1,Math.floor(y1/C)),from=new Int32Array(cols*(b-a+1)).fill(-1),dist=new Float32Array(cols*(b-a+1));let sx=Math.floor(px/C),sy=Math.floor(py/C);
+ if(!world.free(px,py)){let best=1e9,t=null;for(let y=Math.max(a,sy-10);y<=Math.min(b,sy+10);y++)for(let x=Math.max(0,sx-10);x<=Math.min(cols-1,sx+10);x++)if(stand[y*cols+x]){const d=Math.hypot(x-sx,y-sy);if(d<best){best=d;t=[x,y]}}if(!t)return null;[sx,sy]=t}
+ if(sy<a||sy>b)return null;const id=(x,y)=>(y-a)*cols+x,q=[[sx,sy]];from[id(sx,sy)]=id(sx,sy);for(let i=0;i<q.length;i++){const[x,y]=q[i],d=dist[id(x,y)];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const X=x+dx,Y=y+dy;if(X<0||X>=cols||Y<a||Y>b||!stand[Y*cols+X]||from[id(X,Y)]>=0)continue;if(dx&&dy&&(!stand[y*cols+X]||!stand[Y*cols+x]))continue;from[id(X,Y)]=id(x,y);dist[id(X,Y)]=d+(dx&&dy?1.41:1);q.push([X,Y])}}
+ return{has:(x,y)=>y>=a&&y<=b&&from[id(x,y)]>=0,dist:(x,y)=>dist[id(x,y)]*C,path(x,y){const p=[];let i=id(x,y);for(let k=0;k<9999;k++){p.push([(i%cols+.5)*C,(Math.floor(i/cols)+a+.5)*C]);if(from[i]===i)break;i=from[i]}p.reverse();
+  /* pull the string tight so she walks in straight lines */
+  const see=(u,v)=>{const n=Math.ceil(Math.hypot(v[0]-u[0],v[1]-u[1])/8);for(let k=1;k<n;k++)if(!world.free(u[0]+(v[0]-u[0])*k/n,u[1]+(v[1]-u[1])*k/n))return false;return true},o=[p[0]];let c=0;while(c<p.length-1){let j=Math.min(p.length-1,c+110);while(j>c+1&&!see(p[c],p[j]))j--;o.push(p[j]);c=j}return o}}}
+
 const css=document.createElement('style');css.textContent=`
-#mini{position:fixed;left:0;bottom:calc(var(--h)*-.075);z-index:20;width:var(--w);height:var(--h);pointer-events:none;will-change:transform;--w:150px;--h:210px}
-#mini canvas,#mini>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
-#mini>button{all:unset;position:absolute;left:24%;right:24%;top:10%;bottom:10%;border-radius:40px;pointer-events:auto;cursor:pointer;touch-action:none}
+body{position:relative}.myard{position:absolute;inset:0;overflow:hidden;overflow:clip;pointer-events:none;z-index:4}
+#mini{position:absolute;left:0;top:0;z-index:4;width:var(--w);height:var(--h);pointer-events:none;will-change:transform;--w:124px;--h:176px}
+#mini canvas,#mini>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#mini>button{all:unset;position:absolute;left:24%;right:24%;top:9%;bottom:11%;border-radius:40px;pointer-events:auto;cursor:pointer;touch-action:none}
 #mini.held>button{cursor:grabbing}#mini>button:focus-visible{outline:3px solid #3B82C4;outline-offset:2px}
-#mini::after{content:"";position:absolute;z-index:-1;left:27%;right:27%;bottom:9.5%;height:12px;border-radius:50%;background:radial-gradient(rgba(12,20,40,.34),transparent 70%);transform:translateY(var(--lift,0px));opacity:var(--sh,1)}
+#mini::before{content:"";position:absolute;z-index:-1;left:27%;right:27%;top:85.500%;height:11px;border-radius:50%;background:radial-gradient(rgba(12,20,40,.3),transparent 70%)}
+.mstep{position:absolute;z-index:1;width:6px;height:11px;margin:-6px 0 0 -3px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;opacity:0;pointer-events:none;animation:mfade 7s linear}
+@keyframes mfade{0%{opacity:0}4%{opacity:.13}55%{opacity:.09}100%{opacity:0}}
 .mhi,.mchat{position:fixed;z-index:21;background:#fff;color:#14213D;box-shadow:0 0 0 2px #14213D,0 16px 40px rgba(12,20,40,.3);font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}
 .mhi{padding:9px 17px;border-radius:20px;font-weight:500;font-size:16px;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;scale:.7;transform-origin:50% 100%;transition:opacity .18s,scale .25s cubic-bezier(.3,1.7,.5,1)}
 .mhi.on{opacity:1;scale:1}
 .mhi::after,.mchat::after{content:"";position:absolute;left:var(--tail,50%);bottom:-11px;width:20px;height:20px;margin-left:-10px;background:#fff;border:solid #14213D;border-width:0 2px 2px 0;border-radius:0 0 4px 0;rotate:45deg}
-.mchat{display:flex;flex-direction:column;width:min(350px,100vw - 24px);max-height:min(450px,100dvh - var(--up,230px) - 74px);border-radius:24px;opacity:1}
+.low::after{bottom:auto;top:-11px;rotate:225deg}.side::after{display:none}
+.mchat{display:flex;flex-direction:column;width:min(350px,100vw - 24px);border-radius:24px;opacity:1}
 .mchat[hidden]{display:none}
 @media not (prefers-reduced-motion:reduce){.mchat{animation:mpop .3s cubic-bezier(.3,1.5,.5,1)}@keyframes mpop{from{opacity:0;scale:.8}}}
 .mchat header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 20px}
 .mchat header b{font:400 25px/1 'Instrument Serif',serif;letter-spacing:-.02em}.mchat header small{font-size:14px;color:#46536B;margin-right:auto}
 .mchat header button{all:unset;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:24px;cursor:pointer}.mchat header button:hover{background:#EEF4FA}
-.mlog{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 10px;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.5}
+.mdress{all:unset;display:flex;align-items:center;justify-content:center;gap:9px;margin:0 16px 8px;min-height:44px;border-radius:99px;background:#6B0F1A;color:#fff;font-weight:600;font-size:15px;cursor:pointer}.mdress:hover{background:#8E1526}.mdress svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mlog{flex:1;min-height:72px;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 10px;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.5}
 .mlog p{margin:0}.mlog .me{align-self:flex-end;max-width:85%;padding:8px 14px;border-radius:18px 18px 5px 18px;background:#14213D;color:#fff;overflow-wrap:anywhere}
 .mlog a{display:inline-block;margin-top:6px;font-weight:600;text-underline-offset:4px}
 .mdots{display:flex;gap:5px;padding:8px 0}.mdots i{width:9px;height:9px;border-radius:50%;background:#7FA6CB;animation:mdot 1s infinite}.mdots i:nth-child(2){animation-delay:.15s}.mdots i:nth-child(3){animation-delay:.3s}@keyframes mdot{40%{transform:translateY(-5px)}}
@@ -64,52 +95,120 @@ const css=document.createElement('style');css.textContent=`
 .mrest{all:unset;align-self:center;padding:4px 10px 12px;font-size:14px;color:#46536B;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mchat :is(button,input,a):focus-visible,.mrest:focus-visible{outline:3px solid #3B82C4;outline-offset:2px}
 .mback{position:fixed;z-index:20;right:14px;bottom:14px;min-height:44px;padding:0 18px;border:2px solid #14213D;border-radius:99px;background:#fff;color:#14213D;font:600 15px Poppins,sans-serif;cursor:pointer}
-@media(max-width:700px){#mini{--w:112px;--h:157px}}`;document.head.append(css);
-
+@media(max-width:700px){#mini{--w:94px;--h:133px}}
+dialog.dress{width:min(1000px,100vw - 24px);height:min(700px,100dvh - 24px);max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:18px;overflow:hidden;background:#fff;color:#14213D;box-shadow:0 30px 90px rgba(12,20,40,.5)}
+dialog.dress::backdrop{background:rgba(12,20,40,.62)}
+.dress .bar{height:44px;padding-right:4px}.dx{all:unset;display:grid;place-items:center;width:44px;height:44px;margin-left:auto;font-size:26px;cursor:pointer}
+.db{display:grid;grid-template-columns:.8fr 1.2fr;height:calc(100% - 44px)}
+.ds{position:relative;display:grid;place-items:center;overflow:hidden;background:url(images/cloth/gingham.svg) center/56px}
+.ds::before{content:"";position:absolute;left:14%;right:14%;bottom:7%;height:15%;border-radius:50%;background:#6B0F1A;box-shadow:inset 0 0 0 7px #6B0F1A,inset 0 0 0 9px #F3DC9C}
+.ds canvas,.ds img{position:relative;width:100%;height:100%;object-fit:contain;touch-action:pan-y;cursor:grab}.ds canvas:active{cursor:grabbing}
+.dsay{position:absolute;left:50%;top:20px;translate:-50%;margin:0;padding:8px 17px;border-radius:20px;background:#fff;box-shadow:0 0 0 2px #14213D;font-weight:500;font-size:15px;white-space:nowrap}.dsay:empty{display:none}
+.dc{overflow-y:auto;padding:clamp(20px,3vw,36px) clamp(20px,3vw,36px) 0}.dc h2{font-size:clamp(46px,5vw,66px)}.dc .aside{margin-top:10px;font-size:16px}.dc h3{margin:24px 0 12px;font-size:18px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.dl button,.dm button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;background:#EEF4FA;box-shadow:inset 0 0 0 2px transparent;text-align:center}
+.dl button{padding:8px 8px 13px}.dl img{display:block;height:150px;width:100%;object-fit:contain}.dl span{display:block;font-weight:500;font-size:14px;line-height:1.35;letter-spacing:-.01em;text-wrap:balance}
+.dm{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}.dm div{display:flex;gap:8px}.dm button{flex:1;display:grid;place-items:center;height:78px;max-width:92px}.dm img{width:68px;height:68px;object-fit:contain}.dm em{font-style:normal;font-weight:500;font-size:14px;line-height:1.25;padding:4px}
+.dl button:hover,.dm button:hover{background:#DCE9F5}.dress [aria-pressed=true]{background:#fff!important;box-shadow:inset 0 0 0 3px #6B0F1A}
+.dress button:focus-visible{outline:3px solid #3B82C4;outline-offset:2px}
+.df{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;padding:14px 0 18px;background:#fff;border-top:1px solid #D9E1EA}
+@media(max-width:760px){.db{grid-template-columns:1fr;grid-template-rows:38% 1fr}.dl{grid-template-columns:repeat(3,1fr);gap:8px}.dl img{height:104px}.dm{grid-template-columns:1fr}.dl span{font-size:14px}.dc{padding:18px 16px 0}.dsay{top:10px}.ds{place-items:end center}.ds canvas,.ds img{height:calc(100% - 34px)}}`;document.head.append(css);
 const mk=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;document.body.append(e);return e};
+const HANGER='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.5V8.4c1.3-.3 2-1.200 2-2.300A2.100 2.100 0 0 0 9.800 6M12 9.500 2.900 16.400c-.8.600-.4 1.900.6 1.900h17c1 0 1.400-1.300.6-1.900z"/></svg>';
 function start(){
- const el=mk('div');el.id='mini';el.innerHTML='<canvas aria-hidden="true"></canvas><button type="button" aria-haspopup="dialog" aria-label="Chat with mini Akshaya"></button>';
+ const yard=mk('div','myard'),el=document.createElement('div');yard.append(el);el.id='mini';el.innerHTML='<canvas aria-hidden="true"></canvas><button type="button" aria-haspopup="dialog" aria-label="Mini Akshaya: chat or change her outfit"></button>';
  const btn=el.querySelector('button'),hi=mk('div','mhi');hi.setAttribute('aria-hidden','true');
- const chat=mk('div','mchat',`<header><b>mini Akshaya</b><small>${CHAT_URL?'(AI chatbot)':'(chatbot)'}</small><button type="button" aria-label="Close chat">×</button></header><div class="mlog" role="log" aria-live="polite"></div><div class="mchips"></div><form><input type="text" maxlength="300" autocomplete="off" aria-label="Ask me something" placeholder="Ask me something"><button aria-label="Send">↑</button></form><button type="button" class="mrest">Hide mini me</button>`);chat.hidden=true;chat.setAttribute('role','dialog');chat.setAttribute('aria-label','Chat with mini Akshaya');
+ const chat=mk('div','mchat',`<header><b>mini Akshaya</b><small>${CHAT_URL?'(AI chatbot)':'(chatbot)'}</small><button type="button" aria-label="Close chat">×</button></header><button type="button" class="mdress">${HANGER}Change my outfit</button><div class="mlog" role="log" aria-live="polite"></div><div class="mchips"></div><form><input type="text" maxlength="300" autocomplete="off" aria-label="Ask me something" placeholder="Ask me something"><button aria-label="Send">↑</button></form><button type="button" class="mrest">Hide mini me</button>`);chat.hidden=true;chat.setAttribute('role','dialog');chat.setAttribute('aria-label','Chat with mini Akshaya');
  const log=chat.querySelector('.mlog'),inp=chat.querySelector('input'),chips=chat.querySelector('.mchips');
- const W=()=>el.offsetWidth,H=()=>el.offsetHeight;
- let x=Math.min(innerWidth*.78,innerWidth-W()),y=0,vy=0,dir=-1,mode='idle',until=0,goal=x,hover=0,held=null,said=0,open=0,talkT=0,waveT=0,mx=null,my=null,gone=0;
- const o={walk:0,phase:0,wave:0,yaw:0,lookX:0,lookY:0,lift:0,t:0};
- const place=()=>{const cx=x+W()/2,up=H()*.86-y;for(const b of[hi,chat]){if(b===chat&&chat.hidden)continue;const w=b.offsetWidth,l=Math.max(12,Math.min(innerWidth-w-12,cx-w/2));b.style.left=l+'px';b.style.bottom=Math.min(up,innerHeight-80)+'px';b.style.setProperty('--tail',Math.max(26,Math.min(w-26,cx-l))+'px')}chat.style.setProperty('--up',up+'px')};
+ let bw=62,bh=140,CW=0,CH=0,FEET=0;const measure=()=>{CW=el.offsetWidth;CH=el.offsetHeight;FEET=CH*.885;bw=CW*.54;bh=CH*.79};
+ let x=0,y=0,path=[],mode='idle',until=0,hover=0,held=null,said=0,open=0,talkT=0,waveT=0,spinT=0,mx=null,my=null,gone=0,placed=0,fade=1,lastPrint=[0,0],foot=1,speed=90;
+ const o={walk:0,phase:0,wave:0,yaw:0,lookX:0,lookY:0,lift:0,t:0};let B=null,S=null,raf=0,last=0,blink=2,mood='smile',LOOK=null;
+ const vh=()=>innerHeight,NAV=64;
+ const seen=()=>placed&&y-bh>=scrollY+NAV-4&&y<=scrollY+vh()-4&&x>0&&x<world.W;
+ /* the best empty spot on screen right now */
+ function spot(reach,wander){const{cols,stand,sum,up}=world,t=Math.ceil((scrollY+NAV+bh)/C),b=Math.floor((scrollY+vh()-14)/C),aim=scrollY+vh()*.66;let best=null,bs=-1e9;for(let r=t;r<=b;r++)for(let c=0;c<cols;c++){if(!stand[r*cols+c])continue;const px=(c+.5)*C,py=(r+.5)*C;let s=-Math.abs(py-aim)*.1;
+   const a0=Math.max(0,c-Math.ceil(bw/C)),a1=Math.min(cols-1,c+Math.ceil(bw/C));if(r<world.rows-3&&!sum(a0,Math.max(0,r-up-2),a1,Math.min(world.rows-1,r+2)))s+=34;if(world.tone(py)>235)s+=22;
+   if(reach&&reach.has(c,r))s+=70-reach.dist(c,r)*.035;else if(placed)s-=Math.hypot(px-x,py-y)*.02;if(mx!==null&&Math.abs(mx-px)<110&&my+scrollY>py-bh-50&&my+scrollY<py+50)s-=60;if(wander){const d=Math.hypot(px-x,py-y);if(d<90)s-=120;s+=Math.random()*46}
+   if(s>bs){bs=s;best=[c,r,px,py]}}return best}
+ const put=()=>{el.style.transform=`translate3d(${(x-CW/2).toFixed(1)}px,${(y-FEET-lift).toFixed(1)}px,0)`;el.style.opacity=fade};let lift=0;
+ /* go somewhere empty that the reader can see */
+ function follow(wander){if(!world.ok||gone||held||open)return;if(!wander&&seen()&&world.free(x,y)&&!path.length)return;
+  const lo=Math.min(y,scrollY)-300,hi2=Math.max(y,scrollY+vh())+300,reach=placed&&Math.abs(y-scrollY)<9000?flood(x,y,lo,hi2):null,s=spot(reach,wander);if(!s){if(!seen()){path=[];fade=0;put()}return}
+  if(calm||!S){x=s[2];y=s[3];placed=1;fade=1;put();return}
+  if(reach&&reach.has(s[0],s[1])){let p=reach.path(s[0],s[1]);
+   /* skip the part of the walk nobody can see */
+   const top=scrollY-30,bot=scrollY+vh()+bh+30,vis=q=>q[1]>top&&q[1]<bot;if(!vis([x,y])){for(let i=1;i<p.length;i++)if(vis(p[i])||(p[i-1][1]<top)!==(p[i][1]<top)){const u=p[i-1],v=p[i],e=v[1]>u[1]?top:bot,k=v[1]===u[1]?0:Math.max(0,Math.min(1,(e-u[1])/(v[1]-u[1])));x=u[0]+(v[0]-u[0])*k;y=u[1]+(v[1]-u[1])*k;p=p.slice(i);break}}else p=p.slice(1);
+   path=p;fade=1}
+  else{/* no way through: step in from the nearest side of the screen, or appear */
+   let sx=null;for(const d of s[2]<world.W/2?[-1,1]:[1,-1]){let q=s[2];while(q>bw/2&&q<world.W-bw/2&&world.free(q,s[3]))q+=d*C;if(q<=bw/2+C||q>=world.W-bw/2-C){sx=d<0?-bw:world.W+bw;break}}
+   y=s[3];if(sx!==null){x=sx;path=[[s[2],s[3]]];fade=1}else{x=s[2];path=[];fade=0}}
+  let L=0,a=[x,y];for(const q of path){L+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}speed=wander?62:Math.max(90,Math.min(320,L/2.2));placed=1;lastPrint=[x,y];mode=path.length?'walk':'idle';until=o.t+24+Math.random()*16;put()}
+ const print=(dx,dy)=>{const s=document.createElement('i');s.className='mstep';const a=Math.atan2(dy,dx);foot=-foot;s.style.cssText=`left:${x-Math.sin(a)*5*foot}px;top:${y+Math.cos(a)*4*foot}px;rotate:${a+Math.PI/2}rad;background:${world.tone(y)<130?'#fff':'#14213D'}`;s.onanimationend=()=>s.remove();yard.insertBefore(s,el)};
+ /* speech bubbles sit above her, or below when there is no room */
+ const place=()=>{const cx=x,top=y-bh-scrollY-lift,bot=y-scrollY;for(const b of[hi,chat]){if(b===chat&&chat.hidden)continue;const w=b.offsetWidth,l=Math.max(12,Math.min(document.documentElement.clientWidth-w-12,cx-w/2));b.style.left=l+'px';b.style.setProperty('--tail',Math.max(26,Math.min(w-26,cx-l))+'px');b.classList.remove('low','side');b.style.top=b.style.bottom='auto';
+   if(b===hi){if(top>NAV+56)b.style.bottom=vh()-top+12+'px';else{b.classList.add('low');b.style.top=bot+14+'px'}continue}
+   const up=top-NAV-20,dn=vh()-bot-28;if(up>=330){b.style.bottom=vh()-top+12+'px';b.style.maxHeight=Math.min(480,up)+'px'}else if(dn>=330){b.classList.add('low');b.style.top=bot+16+'px';b.style.maxHeight=Math.min(480,dn)+'px'}else{b.classList.add('side');b.style.maxHeight=vh()-NAV-24+'px';b.style.bottom='12px';const W=document.documentElement.clientWidth;if(W>700)b.style.left=(cx>W/2?Math.max(12,cx-bw/2-w-18):Math.min(W-w-12,cx+bw/2+18))+'px'}}};
  const speak=(t,ms=2200)=>{hi.textContent=t;hi.classList.add('on');place();clearTimeout(speak.t);speak.t=setTimeout(()=>hi.classList.remove('on'),ms)};
- const greet=()=>{waveT=1.7;speak(['Hi!','Hi! Want to chat?','Hey, ask me anything'][said++%3])};
- const add=(cls,text,link)=>{const p=document.createElement(link?'div':'p');p.className=cls;if(link){const s=document.createElement('p');s.textContent=text;const a=document.createElement('a');a.textContent=link[0];a.href=link[1][0]==='#'?HOME+link[1]:link[1];if(/^https/.test(link[1])){a.target='_blank';a.rel='noopener'}else if(link[1][0]==='#')a.onclick=()=>shut(true);p.append(s,a)}else p.textContent=text;log.append(p);log.scrollTop=1e6;place();return p};
+ const greet=()=>{waveT=1.7;speak(['Hi!','Hi! Want to chat?','Want to pick my outfit?'][said++%3])};
+ const add=(cls,text,link)=>{const p=document.createElement(link?'div':'p');p.className=cls;if(link){const s=document.createElement('p');s.textContent=text;const a=document.createElement('a');a.textContent=link[0];a.href=link[1][0]==='#'&&link[1]!=='#dress'?HOME+link[1]:link[1];if(/^https/.test(link[1])){a.target='_blank';a.rel='noopener'}else if(link[1]==='#dress')a.onclick=e=>{e.preventDefault();closet()};else if(link[1][0]==='#')a.onclick=()=>shut(true);p.append(s,a)}else p.textContent=text;log.append(p);log.scrollTop=1e6;place();return p};
  const setChips=()=>{chips.innerHTML='';for(const c of CHIPS){const b=document.createElement('button');b.type='button';b.textContent=c;b.onclick=()=>ask(c);chips.append(b)}};
  async function ask(q){q=q.trim();if(!q||ask.busy)return;ask.busy=1;chips.innerHTML='';add('me',q);const d=mk('div','mdots','<i></i><i></i><i></i>');d.setAttribute('aria-label','Thinking');log.append(d);log.scrollTop=1e6;place();const[a,l]=await reply(q);d.remove();add('bot',a,l);talkT=Math.min(3.2,a.length/38);ask.busy=0}
- function show(){if(open)return;open=1;hi.classList.remove('on');mode='idle';chat.hidden=false;if(!log.children.length){add('bot','Hi, I’m mini Akshaya. Ask me about my research, my projects or internships.');setChips();waveT=1.7}place();if(matchMedia('(hover:hover)').matches)inp.focus({preventScroll:true})}
- function shut(quiet){if(!open)return;open=0;chat.hidden=true;until=o.t+1.2;if(!quiet)btn.focus({preventScroll:true})}
- chat.querySelector('form').onsubmit=e=>{e.preventDefault();const v=inp.value;inp.value='';ask(v)};chat.querySelector('header button').onclick=()=>shut();chat.onkeydown=e=>{if(e.key==='Escape')shut()};
+ function show(){if(open)return;open=1;path=[];mode='idle';hi.classList.remove('on');chat.hidden=false;if(!log.children.length){add('bot','Hi, I’m mini Akshaya. Ask me about my research, my projects or internships.');setChips();waveT=1.7}place();if(matchMedia('(hover:hover)').matches)inp.focus({preventScroll:true})}
+ function shut(quiet){if(!open)return;open=0;chat.hidden=true;until=o.t+20;if(!quiet)btn.focus({preventScroll:true});later()}
+ chat.querySelector('form').onsubmit=e=>{e.preventDefault();const v=inp.value;inp.value='';ask(v)};chat.querySelector('header button').onclick=()=>shut();chat.onkeydown=e=>{if(e.key==='Escape')shut()};chat.querySelector('.mdress').onclick=()=>closet();
  const back=mk('button','mback','Bring back mini me');back.type='button';
- const hide=v=>{gone=v;el.hidden=v;el.style.display=v?'none':'';back.hidden=!v;back.style.display=v?'':'none';store.set('mini',v?'off':'on');if(!v)wake()};
- chat.querySelector('.mrest').onclick=()=>{shut(true);hi.classList.remove('on');hide(true)};back.onclick=()=>{hide(false);setTimeout(greet,300)};
- btn.onpointerenter=e=>{if(e.pointerType==='mouse'){hover=1;if(!open&&!held)greet()}};btn.onpointerleave=()=>{hover=0;until=o.t+.9};btn.onfocus=()=>{if(btn.matches(':focus-visible')&&!open){hover=1;greet()}};btn.onblur=()=>{hover=0};
- /* pick her up: drag and drop, a plain press opens the chat */
+ const hide=v=>{gone=v;el.style.display=v?'none':'';back.style.display=v?'':'none';store.set('mini',v?'off':'on');if(!v){placed=0;follow();wake()}};
+ chat.querySelector('.mrest').onclick=()=>{shut(true);hi.classList.remove('on');hide(true)};back.onclick=()=>{hide(false);setTimeout(greet,900)};
+ btn.onpointerenter=e=>{if(e.pointerType==='mouse'){hover=1;if(!open&&!held)greet()}};btn.onpointerleave=()=>{hover=0};btn.onfocus=()=>{if(btn.matches(':focus-visible')&&!open){hover=1;greet()}};btn.onblur=()=>{hover=0};
+ /* pick her up and put her down; a plain press opens the chat */
  btn.onpointerdown=e=>{if(e.button)return;btn.setPointerCapture(e.pointerId);held={sx:e.clientX,sy:e.clientY,x0:x,y0:y,on:0}};
- btn.onpointermove=e=>{if(!held)return;const dx=e.clientX-held.sx,dy=e.clientY-held.sy;if(!held.on&&Math.hypot(dx,dy)>8&&!calm){held.on=1;el.classList.add('held');shut(true);speak('Whoa!',900)}if(held.on){x=Math.max(-W()*.2,Math.min(innerWidth-W()*.8,held.x0+dx));y=Math.min(0,Math.max(-(innerHeight-H()),held.y0+dy))}};
- const drop=()=>{if(!held)return;const was=held.on;held=null;el.classList.remove('held');vy=0;if(was)btn.dataset.drag=1;until=o.t+1.4};btn.onpointerup=drop;btn.onpointercancel=drop;
+ btn.onpointermove=e=>{if(!held)return;const dx=e.clientX-held.sx,dy=e.clientY-held.sy;if(!held.on&&Math.hypot(dx,dy)>8&&!calm&&S){held.on=1;path=[];el.classList.add('held');shut(true);speak('Whoa!',900)}if(held.on){x=Math.max(20,Math.min(world.W-20,held.x0+dx));y=Math.max(bh,Math.min(world.H-10,held.y0+dy));place()}};
+ const drop=()=>{if(!held)return;const was=held.on;held=null;el.classList.remove('held');if(was){btn.dataset.drag=1;if(world.free(x,y)){until=o.t+25;mode='idle'}else setTimeout(()=>{const s=spot(null);if(!s)return;let bd=1e9,t=s;const c0=Math.floor(x/C),r0=Math.floor(y/C);for(let r=Math.max(0,r0-52);r<=Math.min(world.rows-1,r0+52);r++)for(let c=0;c<world.cols;c++)if(world.stand[r*world.cols+c]){const d=Math.hypot(c-c0,r-r0);if(d<bd){bd=d;t=[c,r,(c+.5)*C,(r+.5)*C]}}path=[[t[2],t[3]]];speed=130;mode='walk'},500)}};btn.onpointerup=drop;btn.onpointercancel=drop;
  btn.onclick=()=>{if(btn.dataset.drag){delete btn.dataset.drag;return}open?shut():show()};
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY}},{passive:true});document.addEventListener('pointerleave',()=>mx=null);
- addEventListener('resize',()=>{x=Math.min(x,innerWidth-W());size();place()});
- let S=null,raf=0,last=0,blink=2,mood='smile',size=()=>{};
- const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const dt=Math.min(.06,(ms-last)/1000);last=ms;if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on||y<0;
-  if(!(held&&held.on)&&y<0){vy+=2600*dt;y=Math.min(0,y+vy*dt);if(y===0){if(vy>260){vy=-vy*.28;y=-1}else vy=0}}
-  if(!open&&!hover&&!held&&!air){if(mode==='idle'&&t>until){mode='walk';const m=innerWidth-W();goal=Math.random()*m;if(Math.abs(goal-x)<m*.18)goal=x>m/2?x-m*.4:x+m*.4;goal=Math.max(0,Math.min(m,goal));dir=Math.sign(goal-x)||1}
-   if(mode==='walk'){const v=(innerWidth<700?38:56)*dt;x+=dir*v;o.phase+=dt*7.2;if((goal-x)*dir<=0){mode='idle';until=t+2.5+Math.random()*4}}}else if(!air&&mode==='walk'){mode='idle';until=t+1}
-  const go=mode==='walk'&&!air&&!open&&!hover&&!held,e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('walk',go?1:0,9);e('yaw',go?dir*1.05:0,7);e('lift',air?1:0,12);waveT=Math.max(0,waveT-dt);talkT=Math.max(0,talkT-dt);e('wave',waveT>0&&!air?1:0,10);
-  let lx=0,ly=0;const near=mx!==null&&!go;if(near){const hx=x+W()/2,hy=innerHeight-H()*.66+y;lx=Math.max(-.75,Math.min(.75,(mx-hx)/420));ly=Math.max(-.22,Math.min(.42,(hy-my)/560))}if(hover||open){ly=Math.max(ly,.3);if(open)lx*=.4}if(go)lx=-dir*.25;e('lookX',lx,6);e('lookY',ly,6);
-  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=waveT>0||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(m!==mood)S.a.face(mood=m);
-  S.pose(S.a,o);S.draw();el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;el.style.setProperty('--lift',-y+'px');el.style.setProperty('--sh',Math.max(.25,1+y/500));if(open||hi.classList.contains('on'))place()};
+ let lt=0,lst=0;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{lst=performance.now();follow()},220)};
+ addEventListener('scroll',()=>{if(open||hi.classList.contains('on'))place();later();if(performance.now()-lst>700&&!seen()&&!path.length){lst=performance.now();follow()}},{passive:true});
+ const map=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1));survey(bw,bh);if(placed&&!world.free(x,y)&&!path.length&&!open)follow(0);place()};let rt=0,rh=0;const remap=()=>{clearTimeout(rt);rt=setTimeout(map,300)};
+ addEventListener('resize',remap);new ResizeObserver(()=>{const h=document.documentElement.scrollHeight;if(Math.abs(h-rh)>8){rh=h;remap()}}).observe(document.body);document.fonts&&document.fonts.ready.then(remap);
+ const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const real=Math.min(.3,(ms-last)/1000),dt=Math.min(.06,real);last=ms;if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on;lift+=((air?14:0)-lift)*Math.min(1,dt*14);if(fade<1&&placed&&world.free(x,y))fade=Math.min(1,fade+dt*2.4);
+  let go=mode==='walk'&&path.length&&!open&&!air&&!hover,ty=0;
+  if(go){let d=speed*real;while(d>0&&path.length){const[px,py]=path[0],r=Math.hypot(px-x,py-y);if(r<=d){x=px;y=py;d-=r;path.shift()}else{const ux=(px-x)/r,uy=(py-y)/r;x+=ux*d;y+=uy*d;ty=Math.atan2(ux,uy);if(Math.hypot(x-lastPrint[0],y-lastPrint[1])>21){lastPrint=[x,y];print(ux,uy)}d=0}}o.phase+=speed*real*.105;if(!path.length){mode='idle';until=t+24+Math.random()*16}else step.y=ty}
+  else if(mode==='idle'&&!open&&!hover&&!air&&t>until&&seen()){until=t+30;follow(1)}
+  const e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('walk',go?Math.min(1.15,.8+speed/500):0,9);let want=go?step.y||0:0;if(spinT>0){spinT-=dt}let df=want-o.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));o.yaw+=df*Math.min(1,dt*8);e('lift',air?1:0,12);waveT=Math.max(0,waveT-dt);talkT=Math.max(0,talkT-dt);e('wave',waveT>0&&!air&&!go?1:0,10);
+  let lx=0,ly=0;if(mx!==null&&!go){lx=Math.max(-.75,Math.min(.75,(mx-x)/420));ly=Math.max(-.2,Math.min(.42,(y-bh*.75-scrollY-my)/560))}if(hover||open){ly=Math.max(ly,.3);if(open)lx*=.4}e('lookX',lx,6);e('lookY',ly,6);
+  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=(waveT>0&&!go)||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(m!==mood)S.a.face(mood=m);
+  B.pose(S.a,o);S.draw();put();if(open||hi.classList.contains('on'))place()};
  const wake=()=>{if(S&&!raf&&!gone&&!document.hidden){last=performance.now();raf=requestAnimationFrame(step)}},sleep=()=>{cancelAnimationFrame(raf);raf=0};
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake());
- const flat=()=>{const i=new Image;i.src=`images/mini-${OUTFIT}.png`;i.alt='';el.querySelector('canvas').replaceWith(i);x=innerWidth-W()-8;el.style.transform=`translate(${x}px,0)`;place()};
- const first=()=>setTimeout(()=>{if(!open&&!gone&&!store.get('met')){store.set('met','1');waveT=1.9;speak('Hi! Tap me to chat',3200)}},900);
- if(store.get('mini')==='off')hide(true);else back.style.display='none';
+ const LK=()=>{try{return JSON.parse(store.get('look'))}catch{return null}};
+ const wear=l=>{LOOK=l;store.set('look',JSON.stringify(l));if(S){S.wear(l);mood='';S.a.face(mood='smile')}else{const i=el.querySelector('img');if(i)i.src=`images/mini-${l.id||'cardi'}.png`}};
+
+ /* ---------- the dress-up game ---------- */
+ const NAMES={top:[['knit','Black knit over a shirt'],['blouse','White blouse'],['cardi','Taupe cardigan']],pants:[['black','Black trousers'],['gray','Gray trousers'],['wine','Burgundy trousers']],bag:[['tote','Black tote'],['brown','Brown shoulder bag'],[null,'No bag']],glasses:[[true,'Glasses'],[false,'No glasses']]};
+ let pics=null;
+ function closet(){if(document.querySelector('dialog.dress'))return;shut(true);hi.classList.remove('on');const D=mk('dialog','dress',`<div class="bar ui"><i></i><i></i><i></i><span>my_closet.app</span><button type="button" class="dx" aria-label="Close">×</button></div><div class="db"><div class="ds">${S?'<canvas aria-hidden="true"></canvas>':'<img alt="">'}<p class="dsay" role="status"></p></div><div class="dc"><h2>Pick my <mark>outfit</mark></h2><p class="aside">(${S?'drag me to spin me around':'choose a look'})</p><h3>Full outfits</h3><div class="dl"></div>${S?'<h3>Or mix and match</h3><div class="dm"></div>':''}<div class="df">${S?'<button type="button" class="btn dr">Surprise me</button>':''}<button type="button" class="btn full dn">Done</button></div></div></div>`);D.setAttribute('aria-label','Pick my outfit');
+  const looks=[...B.LOOKS,...MODEL?[B.LEHENGA]:[]],same=(a,b)=>['top','pants','bag','glasses'].every(k=>(a[k]||null)===(b[k]||null));let G=null,yaw=0,vy=0,spin=0,drag=null,r=0,tt=0,cur={...LOOK},gl=0;const say=D.querySelector('.dsay');
+  const lines=['Love this one.','Ooh, good choice.','I’d wear this to a summit.','Ready for an office visit.','This is so me.'];let li=0;
+  const draw=()=>{D.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',same(looks[b.dataset.l],cur)));D.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',(cur[b.dataset.k]??null)===NAMES[b.dataset.k][b.dataset.i][0]||(b.dataset.k==='glasses'&&!!cur.glasses===NAMES.glasses[b.dataset.i][0])))};
+  const pick=l=>{cur={...l};wear({...l});if(G){G.wear(l);G.a.face('happy');gl=1.3;if(!calm)spin=Math.PI*2}else D.querySelector('.ds img').src=`images/mini-${l.id}.png`;say.textContent=lines[li++%lines.length];draw()};
+  const base=l=>l.top==='lehenga'?{...B.LOOKS[2]}:{...l};
+  D.showModal();
+  if(S){G=B.stage(D.querySelector('.ds canvas'),cur);const cv=D.querySelector('.ds canvas'),fit=()=>{const q=cv.getBoundingClientRect();G.size(q.width,q.height,Math.min(2,devicePixelRatio||1))};fit();addEventListener('resize',fit);D.fit=fit;
+   if(!pics){pics={l:[...B.LOOKS,B.LEHENGA].map(l=>G.shot(l,null,130,176))};for(const k of['top','pants','bag'])pics[k]=B.LOOKS.map(l=>G.shot(l,k,100,100));pics.g=G.shot(B.LOOKS[0],'glasses',100,100)}
+   cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,yaw];spin=0};cv.onpointermove=e=>{if(drag){const n=drag[1]+(e.clientX-drag[0])*.012;vy=n-yaw;yaw=n}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+   let lm=performance.now();const tick=ms=>{r=requestAnimationFrame(tick);if(ms-lm<24)return;const dt=Math.min(.05,(ms-lm)/1000);lm=ms;tt+=dt;if(spin>0){const d=Math.min(spin,dt*(2+spin*2.4));yaw+=d;spin-=d}else if(!drag){yaw+=vy;vy*=.93;const n=Math.round(yaw/(Math.PI*2))*Math.PI*2;if(Math.abs(vy)<.004)yaw+=(n-yaw)*Math.min(1,dt*1.6)}if(gl>0&&(gl-=dt)<=0)G.a.face('smile');B.pose(G.a,{walk:0,phase:0,wave:0,yaw,lookX:0,lookY:.05,t:tt,tilt:Math.sin(tt*1.2)*.03});G.draw()};r=requestAnimationFrame(tick)}
+  D.querySelector('.dl').innerHTML=looks.map((l,i)=>`<button type="button" data-l="${i}"><img src="${S?pics.l[l.id==='lehenga'?3:i]:`images/mini-${l.id}.png`}" alt=""><span>${l.name}</span></button>`).join('');
+  if(S)D.querySelector('.dm').innerHTML=Object.keys(NAMES).map(k=>`<div role="group" aria-label="${{top:'Tops',pants:'Trousers',bag:'Bags',glasses:'Glasses'}[k]}">${NAMES[k].map(([v,n],i)=>{const src=k==='bag'?(v==='tote'?pics.bag[0]:v?pics.bag[2]:''):k==='glasses'?(v?pics.g:''):pics[k][i];return`<button type="button" data-k="${k}" data-i="${i}" aria-label="${n}" title="${n}">${src?`<img src="${src}" alt="">`:`<em>${n}</em>`}</button>`}).join('')}</div>`).join('');
+  D.querySelector('.dl').onclick=e=>{const b=e.target.closest('[data-l]');if(b)pick(looks[b.dataset.l])};const dm=D.querySelector('.dm');if(dm)dm.onclick=e=>{const b=e.target.closest('[data-k]');if(b){const n=base(cur);n[b.dataset.k]=NAMES[b.dataset.k][b.dataset.i][0];delete n.id;delete n.name;pick(n)}};
+  const rn=D.querySelector('.dr');if(rn)rn.onclick=()=>{const n={};for(const k in NAMES)n[k]=NAMES[k][Math.random()*NAMES[k].length|0][0];same(n,cur)?rn.onclick():pick(n)};
+  const end=()=>{cancelAnimationFrame(r);D.fit&&removeEventListener('resize',D.fit);G&&G.end();D.close();D.remove();if(!gone){btn.focus({preventScroll:true});waveT=1.6;speak('Thanks! How do I look?',2400)}};D.querySelector('.dx').onclick=D.querySelector('.dn').onclick=end;D.oncancel=e=>{e.preventDefault();end()};D.onclick=e=>{if(e.target===D)end()};draw();D.querySelector('.dl button').focus({preventScroll:true})}
+ const dressHash=()=>{if(location.hash==='#dress'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}closet()}};addEventListener('hashchange',dressHash);
+
+ const first=()=>{follow();setTimeout(()=>{if(!open&&!gone&&!store.get('met')&&seen()&&!document.querySelector('dialog[open]')){store.set('met','1');waveT=2;speak('Hi! Click me to chat',3400)}},2600)};
+ const flat=()=>{const i=new Image;i.alt='';el.querySelector('canvas').replaceWith(i);B=B||{LOOKS:['knit','blouse','cardi'].map((id,k)=>({id,name:['Black knit and glasses','White blouse and gray trousers','Cardigan and burgundy trousers'][k],top:id})),LEHENGA:{id:'lehenga',name:'Green lehenga',top:'lehenga'}};S=null;wear(LK()||(MODEL?B.LEHENGA:B.LOOKS[2]));map();first();dressHash()};
+ if(store.get('mini')==='off'){gone=1;el.style.display='none'}else back.style.display='none';measure();
  if(calm){flat();return}
- const base=new URL('.',here?here.src:location.href);
- import(new URL('avatar-body.js?v=1',base)).then(m=>{const cv=el.querySelector('canvas');S=m.stage(cv,OUTFIT);S.pose=m.pose;size=()=>S.size(W(),H(),Math.min(2,devicePixelRatio||1));size();until=3.5;wake();first();el.dataset.ready=1}).catch(()=>{flat();first()})}
+ const root=new URL('.',here?here.src:location.href);
+ import(new URL('avatar-body.js?v=2',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
 const go=()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(start,{timeout:1500});document.readyState==='complete'?go():addEventListener('load',go);
+})();
