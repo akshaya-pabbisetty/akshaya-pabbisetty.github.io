@@ -27,19 +27,21 @@
 <style>
 #modeling h1{font-size:clamp(54px,8vw,116px);line-height:.92;letter-spacing:-.035em;text-wrap:balance}
 #modeling{background:var(--wine);color:#fff}
-.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:clamp(36px,5vw,64px)}
-.gal button{display:block;aspect-ratio:3/4;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden}
-.gal button:first-child{grid-area:span 2/span 2}
-.gal img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;transition:transform .5s}
+.cell{container-type:inline-size;margin-top:clamp(36px,5vw,64px)}
+/* collage: --n columns, square units. Each size is width x height in units, for wide screens then phones. */
+.gal{--n:12;--g:8px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:calc((100cqw - (var(--n) - 1)*var(--g))/var(--n));grid-auto-flow:dense;gap:var(--g)}
+.xl{grid-area:span 6/span 5}.tall{grid-area:span 6/span 4}.mid,.midxl{grid-area:span 5/span 4}.small{grid-area:span 4/span 3}.tiny{grid-area:span 3/span 3}
+.gal button{display:block;padding:0;min-width:0;min-height:0;border:0;background:none;cursor:zoom-in;overflow:hidden}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .gal button:hover img{transform:scale(1.03)}
 .gal button{position:relative}
 .gal button svg{position:absolute;left:9px;bottom:9px;width:18px;height:18px;fill:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
 .cell{position:relative}.book{margin-top:44px}
-.album{position:absolute;z-index:2;left:25%;top:min(41vw,575px);transform:translateX(-50%);width:min(290px,42vw);border-radius:16px;overflow:hidden;background:rgba(242,240,238,.93);color:#1c1c1e;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.album{position:absolute;z-index:2;left:20.8%;top:calc(50cqw - 146px);transform:translateX(-50%);width:min(290px,42vw);border-radius:16px;overflow:hidden;background:rgba(242,240,238,.93);color:#1c1c1e;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}
 .album b{display:block;padding-top:16px;font-size:17px;font-weight:600}.album small{display:block;padding:2px 14px 14px;font-size:14px}
 .album div{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(0,0,0,.16)}
 .album button{min-height:46px;border:0;background:none;color:#0A66D6;font:500 16px -apple-system,BlinkMacSystemFont,Inter,sans-serif;cursor:pointer}.album button+button{border-left:1px solid rgba(0,0,0,.16);font-weight:600}
-@media(max-width:760px){.gal{grid-template-columns:1fr 1fr}.album{left:50%;top:auto;width:270px;top:78vw}}
+@media(max-width:760px){.gal{--n:6;--g:6px}.xl,.midxl{grid-area:span 7/span 6}.tall{grid-area:span 6/span 4}.mid,.small{grid-area:span 4/span 3}.tiny{grid-area:span 3/span 2}.album{left:50%;width:250px;top:calc(116.6cqw - 136px)}}
 #box{border:0;padding:0;background:none;color:#fff;max-width:none;max-height:none;width:100vw;height:100vh}
 #box::backdrop{background:rgba(20,4,8,.94)}
 #box[open]{display:grid;place-items:center}
@@ -64,32 +66,33 @@
 
 <script>
 {
-/* To add a photo: put it in images/modeling/ and add a line here: file, width, height, description, photographer. */
+/* To add a photo: put it in images/modeling/ and add a line here: file, width, height, description, photographer,
+   size (xl, tall, mid, small or tiny) and how far down the photo to center the crop (0 is the top, 100 the bottom). */
 const T='Tejas Sai Pallavalli',H='Hari Vemula Photography';
 const PHOTOS=[
-['12',1080,1350,'In a red sweater dress, hand at her hair',H],
-['01',933,1400,'In an embroidered green lehenga, leaning on a tree',T],
-['15',1080,1350,'In a black dress with a vintage microphone',H],
-['02',933,1400,'In a green lehenga, seated on steps in the woods',T],
-['09',1080,1350,'In a burgundy slip dress against a red backdrop',H],
-['06',933,1400,'In an orange and magenta saree beside a tree',T],
-['19',1080,1350,'In a pink sequin dress, chin resting on her hand',H],
-['04',933,1400,'In a green lehenga, smiling on wooden steps',T],
-['13',1080,1350,'Seated on a red velvet sofa under a chandelier',H],
-['08',933,1400,'Laughing in an orange saree in front of a fountain',T],
-['10',1080,1350,'In a burgundy dress with arms crossed',H],
-['03',933,1400,'In a green lehenga, glancing to the side',T],
-['16',1080,1350,'In a black dress beside a vintage microphone',H],
-['18',1080,1350,'In a pink sequin dress on a white cube',H],
-['11',1080,1350,'In a red sweater dress under a chandelier',H],
-['14',1080,1350,'In a red sweater dress on a velvet sofa',H],
-['07',933,1400,'Smiling in an orange and magenta saree by the water',T],
-['17',1080,1350,'In a black dress with a vintage microphone, hand on hip',H],
-['05',933,1400,'In a green lehenga on a dock by the lake',T]];
+['12',1080,1350,'In a red sweater dress, hand at her hair',H,'xl',60],
+['05',933,1400,'In a green lehenga on a dock by the lake',T,'tall',50],
+['10',1080,1350,'In a burgundy dress with arms crossed',H,'tiny',6],
+['03',933,1400,'In a green lehenga, glancing to the side',T,'tiny',30],
+['17',1080,1350,'In a black dress with a vintage microphone, hand on hip',H,'small',25],
+['02',933,1400,'In a green lehenga, seated on steps in the woods',T,'small',45],
+['11',1080,1350,'In a red sweater dress under a chandelier',H,'small',50],
+['07',933,1400,'Smiling in an orange and magenta saree by the water',T,'small',55],
+['14',1080,1350,'In a red sweater dress on a velvet sofa',H,'tiny',55],
+['04',933,1400,'In a green lehenga, smiling on wooden steps',T,'tall',50],
+['15',1080,1350,'In a black dress with a vintage microphone',H,'xl',10],
+['06',933,1400,'In an orange and magenta saree beside a tree',T,'tiny',42],
+['01',933,1400,'In an embroidered green lehenga, leaning on a tree',T,'small',40],
+['16',1080,1350,'In a black dress beside a vintage microphone',H,'small',5],
+['08',933,1400,'Laughing in an orange saree in front of a fountain',T,'small',55],
+['18',1080,1350,'In a pink sequin dress on a white cube',H,'small',55],
+['19',1080,1350,'In a pink sequin dress, chin resting on her hand',H,'midxl',30],
+['09',1080,1350,'In a burgundy slip dress against a red backdrop',H,'mid',20],
+['13',1080,1350,'Seated on a red velvet sofa under a chandelier',H,'mid',40]];
 const $=i=>document.getElementById(i),box=$('box'),img=box.querySelector('img'),cap=box.querySelector('p');
 let at=0;
 const show=i=>{at=(i+PHOTOS.length)%PHOTOS.length;const p=PHOTOS[at];img.src=`images/modeling/${p[0]}.jpg`;img.alt=p[3];cap.textContent='Photo: '+p[4]};
-$('gal').innerHTML=PHOTOS.map((p,i)=>`<button type="button" data-i="${i}"><img src="images/modeling/${p[0]}.jpg" width="${p[1]}" height="${p[2]}" alt="${p[3]}" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg></button>`).join('');
+$('gal').innerHTML=PHOTOS.map((p,i)=>`<button type="button" class="${p[5]}" data-i="${i}"><img style="object-position:50% ${p[6]}%" src="images/modeling/${p[0]}.jpg" width="${p[1]}" height="${p[2]}" alt="${p[3]}" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg></button>`).join('');
 $('gal').onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.i);box.showModal()}};
 const start=i=>{show(i);box.showModal()};$('all').onclick=()=>start(0);$('rand').onclick=()=>start(Math.floor(Math.random()*PHOTOS.length));
 $('x').onclick=()=>box.close();$('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1);
