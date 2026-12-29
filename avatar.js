@@ -209,6 +209,6 @@ function start(){
  if(store.get('mini')==='off'){gone=1;el.style.display='none'}else back.style.display='none';measure();
  if(calm){flat();return}
  const root=new URL('.',here?here.src:location.href);
- import(new URL('avatar-body.js?v=2',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
+ import(new URL('avatar-body.js?v=3',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
 const go=()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(start,{timeout:1500});document.readyState==='complete'?go():addEventListener('load',go);
 })();
