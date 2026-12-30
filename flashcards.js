@@ -107,7 +107,7 @@ const bar=n=>`<div class="bar ui"><i></i><i></i><i></i><span>${n}</span></div>`;
 const face=c=>`<span class="cloth" style="${c.cloth}"><span class="fwin">${bar(c.file)}<span class="tt"><b>${c.h}</b>${c.sub?`<em>${c.sub}</em>`:''}</span></span></span>`;
 for(const k in CARDS){const c=CARDS[k],b=document.createElement('button');b.type='button';b.className='fc';b.id='card-'+k;b.setAttribute('aria-haspopup','dialog');b.innerHTML=face(c);b.onclick=()=>open(k,b);document.querySelector(`.deck[data-deck=${c.in}]`).append(b)}
 /* "click me" hints: cards wiggle as they scroll into view, the first one gets a sticker; all stops after the first click */
-const STK='<svg viewBox="0 0 24 24"><path d="M5 2.5 19.5 12l-6.6 1.2 3.7 6.9-2.9 1.5-3.6-7L5 19.4z"/></svg>click me!';
+const STK='<svg viewBox="0 0 24 24"><path d="M5 2.5 19.5 12l-6.6 1.2 3.7 6.9-2.9 1.5-3.6-7L5 19.4z"/></svg>'+(window.TOUCH?'tap me!':'click me!');
 const sticker=b=>{const s=document.createElement('span');s.className='stk';s.setAttribute('aria-hidden','true');s.innerHTML=STK;b.append(s);return s};
 const wiggle=b=>{b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig')};
 const hinter=btns=>{let off=0;const tm=new Map(),clear=b=>{(tm.get(b)||[]).forEach(clearTimeout);tm.delete(b);b.classList.remove('wig')},s=sticker(btns[0]);
@@ -138,7 +138,7 @@ const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.600-2.4
 flipper(document.getElementById('rail'),EVENTS,'badge',x=>`<span class="top">${x[7]?`<img src="images/events/${x[7]}" alt="" loading="lazy">`:CAM}</span><span class="bd"><span class="kind">${x[0]}</span><b>${x[1]}</b><span class="at">${x[2]}<br>${x[3]}</span></span>`,x=>`<span>${x[4]}</span>${x[5]?`<a class="btn full" href="${x[5]}">See the project</a>`:''}`);
 document.querySelectorAll('.badge').forEach((d,i)=>{const t=document.createElement('style');d.id='badge-'+i;t.textContent=`#badge-${i}{--strap:${EVENTS[i][6].replace('background:','')}}`;document.head.append(t)});
 const dlg=document.createElement('dialog');dlg.className='fdlg';document.body.append(dlg);
-let busy=0,main=null,sub=null;
+let busy=0,main=null,sub=null;const phone=()=>innerWidth<=700,later=f=>busy?setTimeout(()=>later(f),80):f();
 const mark=u=>{try{history.replaceState(null,'',u)}catch{}};
 const plain=s=>s.replace(/<[^>]+>/g,'');
 /* flip an element from one box to another; the back face is the destination */
@@ -158,20 +158,22 @@ const links=c=>c.links&&c.links.length?`<p class="lk">${c.links.map((l,i)=>`<a c
 const did=(d,h)=>d?`<h4>${h||'What I did'}</h4><ul class="did">${d.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
 const box=(r,o)=>({x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height});
 const el=h=>{const d=document.createElement('div');d.className='fin';d.innerHTML=h;return d};
-function open(k,b){if(busy||main)return;stopHints();const c=CARDS[k];dlg.setAttribute('aria-label',plain(c.h));dlg.innerHTML='';dlg.showModal();dlg.classList.remove('bye');
- const back=el(`<div class="ftop">${bar(c.file)}<button type="button" class="fx" data-focus aria-label="Close">×</button></div><div class="fbody${c.pr?' cls':''}"><div class="ftxt"><h3>${c.h}</h3><p>${c.p}</p>${c.good?`<p class="good">${c.good}</p>`:''}${did(c.did,c.dh)}${links(c)}${c.note?`<p class="note">${c.note}</p>`:''}</div>${c.pr?`<div class="minis n${c.pr.length}">${c.pr.map((p,i)=>`<button type="button" class="mini" data-m="${i}" style="${c.cloth}"><span class="fwin"><b>${p.t}</b></span></button>`).join('')}</div>`:stage(c,c.file)}</div>`);
- const vw=()=>({w:Math.min(1100,dlg.clientWidth-24),h:Math.min(680,innerHeight-24)});
- main=flip(dlg,()=>box(b.getBoundingClientRect(),{left:0,top:0}),()=>{const s=vw();return{x:(dlg.clientWidth-s.w)/2,y:(innerHeight-s.h)/2,...s}},face(c),back,'inset:0;margin:auto;width:min(1100px,calc(100% - 24px));height:min(680px,calc(100dvh - 24px))');
- main.key=k;main.src=b;b.style.visibility='hidden';main.ready=()=>{main.ready=null;if(c.demo)main.stop=demo(back.querySelector('.stg'),c.demo);if(c.pr&&!miniSeen)miniStop=hinter([...back.querySelectorAll('.mini')])};
+function open(k,b){if(busy||main)return;stopHints();const c=CARDS[k];dlg.setAttribute('aria-label',plain(c.h));dlg.innerHTML='';if(location.hash)mark(location.pathname+location.search);const undo=backClose(()=>later(()=>sub?sub.bye():close()));dlg.showModal();dlg.classList.remove('bye');
+ const back=el(`<div class="ftop">${bar(c.file)}<button type="button" class="fx" data-focus aria-label="Close">×</button></div><div class="fbody ${c.pr?'cls':'film'}"><div class="ftxt"><h3>${c.h}</h3><p>${c.p}</p>${c.good?`<p class="good">${c.good}</p>`:''}${did(c.did,c.dh)}${links(c)}${c.note?`<p class="note">${c.note}</p>`:''}</div>${c.pr?`<div class="minis n${c.pr.length}">${c.pr.map((p,i)=>`<button type="button" class="mini" data-m="${i}" style="${c.cloth}"><span class="fwin"><b>${p.t}</b></span></button>`).join('')}</div>`:stage(c,c.file)}</div>`);
+ const vw=()=>phone()?{w:dlg.clientWidth,h:innerHeight}:({w:Math.min(1100,dlg.clientWidth-24),h:Math.min(680,innerHeight-24)});
+ main=flip(dlg,()=>box(b.getBoundingClientRect(),{left:0,top:0}),()=>{const s=vw();return{x:(dlg.clientWidth-s.w)/2,y:(innerHeight-s.h)/2,...s}},face(c),back,phone()?'inset:0;width:100%;height:100dvh':'inset:0;margin:auto;width:min(1100px,calc(100% - 24px));height:min(680px,calc(100dvh - 24px))');
+ main.key=k;main.src=b;main.undo=undo;b.style.visibility='hidden';main.ready=()=>{main.ready=null;if(c.demo)main.stop=demo(back.querySelector('.stg'),c.demo);if(c.pr&&!miniSeen)miniStop=hinter([...back.querySelectorAll('.mini')])};
  back.querySelector('.fx').onclick=close;back.querySelectorAll('.mini').forEach(m=>m.onclick=()=>project(c,+m.dataset.m,m,back));mark('#'+k)}
 function project(c,i,m,back){if(busy||sub)return;miniSeen=1;if(miniStop){miniStop();miniStop=null}const p=c.pr[i],n=c.pr.length,body=back.querySelector('.fbody');
  const v=el(`<div class="fbody"><div class="ftxt"><button type="button" class="bk" data-focus>← ${plain(c.h)}</button><h3>${p.t}</h3><p>${p.p}</p>${did(p.did)}${n>1?'<button type="button" class="nx">Next project →</button>':''}</div>${stage(c,p.file)}</div>`);
- const host=back,off=()=>host.getBoundingClientRect(),top=40;
+ const host=back,off=()=>host.getBoundingClientRect(),top=phone()?48:40;
  sub=flip(host,()=>box(m.getBoundingClientRect(),off()),()=>{const r=off();return{x:0,y:top,w:r.width,h:r.height-top}},`<span class="cloth" style="${c.cloth}"><span class="fwin"><b>${p.t}</b></span></span>`,v,`left:0;top:${top}px;width:100%;height:calc(100% - ${top}px)`);
- m.style.visibility='hidden';body.inert=true;const me=sub;sub.ready=()=>{me.ready=null;me.stop=demo(v.querySelector('.stg'),p.demo)};
- sub.bye=then=>{if(busy)return;me.stop&&me.stop();me.shut(()=>{m.style.visibility='';body.inert=false;sub=null;then?then():m.focus({preventScroll:true})})};
+ m.style.visibility='hidden';body.inert=true;const me=sub;me.undo=backClose(()=>later(()=>me.bye()));sub.ready=()=>{me.ready=null;me.stop=demo(v.querySelector('.stg'),p.demo)};
+ sub.bye=then=>{if(busy)return;me.undo();me.stop&&me.stop();me.shut(()=>{m.style.visibility='';body.inert=false;sub=null;then?then():m.focus({preventScroll:true})})};
  v.querySelector('.bk').onclick=()=>me.bye();const nx=v.querySelector('.nx');if(nx)nx.onclick=()=>me.bye(()=>{const j=(i+1)%n,t=back.querySelector(`[data-m="${j}"]`);t.scrollIntoView({block:'nearest'});project(c,j,t,back)})}
-function close(){if(busy||!main)return;if(miniStop){miniStop();miniStop=null}if(sub){sub.stop&&sub.stop()}const f=main;f.stop&&f.stop();dlg.classList.add('bye');f.shut(()=>{f.src.style.visibility='';main=sub=null;dlg.close();dlg.innerHTML='';f.src.focus({preventScroll:true});mark(location.pathname+location.search)})}
+function close(){if(busy||!main)return;if(miniStop){miniStop();miniStop=null}if(sub){sub.undo();sub.stop&&sub.stop()}const f=main;f.undo();f.stop&&f.stop();dlg.classList.add('bye');f.shut(()=>{f.src.style.visibility='';main=sub=null;dlg.close();dlg.innerHTML='';f.src.focus({preventScroll:true});mark(location.pathname+location.search)})}
+/* some phones close a dialog by themselves: tidy up if that happens */
+dlg.addEventListener('close',()=>{if(!main)return;const f=main;if(sub){sub.undo();sub.stop&&sub.stop()}f.undo();f.stop&&f.stop();f.src.style.visibility='';main=sub=null;busy=0;dlg.innerHTML=''});
 dlg.addEventListener('cancel',e=>{e.preventDefault();sub?sub.bye():close()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
 const jump=()=>{const k=location.hash.slice(1);if(k==='modeling')return location.replace('modeling.html');if(k==='color'||k==='insighted')return document.getElementById('projects').scrollIntoView();if(CARDS[k]&&!main){const b=document.getElementById('card-'+k);b.scrollIntoView({block:'center',behavior:'instant'});setTimeout(()=>open(k,b),450)}};

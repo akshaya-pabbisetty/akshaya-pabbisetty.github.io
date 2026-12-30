@@ -39,3 +39,20 @@ nav ul a{display:block;padding:12px 0}
 nav ul a:hover{text-decoration:underline;text-underline-offset:5px}
 @media(max-width:760px){nav ul{gap:16px;font-size:14px}nav .opt{display:none}}
 footer{padding:26px 0;font-size:15px}
+
+/* ---------- phones ---------- */
+@media(hover:none){.btn:hover,nav ul a:hover{text-decoration:none}.btn:active{transform:scale(.97)}}
+@media(max-width:760px){
+ body{-webkit-text-size-adjust:100%}
+ h2{font-size:clamp(42px,12.2vw,64px)}
+ .band{padding-block:58px}
+ .aside{margin-top:14px}
+ .bar{font-size:14px}
+ .btn{touch-action:manipulation}
+ nav .wrap{gap:10px}
+ nav .wrap>a{display:flex;align-items:center;min-height:48px;padding-right:8px}
+ nav ul{gap:clamp(10px,4.2vw,18px);font-size:15px}
+ nav ul a{padding:13px 0}
+ html:has(dialog[open]){overflow:hidden}
+}
+@media(max-width:350px){nav ul{font-size:14px;gap:9px}}
