@@ -184,7 +184,7 @@ async function event(x,b){if(busy||main)return;const y=b.closest('.badge').getBo
  const me=main={src:b,undo,tidy:()=>bd.classList.remove('off')};
  if(!still){busy=1;put(near());const c=copy();bd.classList.add('off');
   const arm=[{transform:far()},{transform:'none'}];run([rig,c],[drop[0],drop[0]],1);
-  await run([rig,c],drop,170);if(main!==me)return;c.remove();busy=0}elsebd.classList.add('off')
+  await run([rig,c],drop,170);if(main!==me)return;c.remove();busy=0}else bd.classList.add('off')
  const f=main=flip(dlg,spot,()=>{const s=size();return{x:(dlg.clientWidth-s.w)/2,y:T,...s}},`<span class="badge"><span class="fa">${badge(x)}</span></span>`,back,`left:0;right:0;top:${T}px;margin:0 auto;`+(phone()?`width:100%;height:calc(100dvh - ${T}px)`:`width:min(1080px,calc(100% - 24px));height:min(${H}px,calc(100dvh - ${T+14}px))`));
  dlg.append(rig);f.classList.add('evf');f.src=b;f.undo=undo;f.tidy=me.tidy;b.style.visibility='hidden';
  const carry=(ms,o)=>run([rig],[near(),{...open_,left:dlg.clientWidth/2+'px'}],ms,o);
