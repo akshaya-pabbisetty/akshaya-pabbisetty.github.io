@@ -170,27 +170,31 @@ function open(k,b){if(busy||main)return;stopHints();const c=CARDS[k];dlg.setAttr
 /* a hand reaches in, takes the badge off its hook, and holds it while it flips open big with all its photos. Closing puts it back on the hook. */
 async function event(x,b){if(busy||main)return;const y=b.closest('.badge').getBoundingClientRect().top;if(y<72&&!still){busy=1;scrollBy({top:y-84,behavior:'smooth'});await new Promise(r=>setTimeout(r,380));busy=0}stopHints();const n=x.all.length;dlg.setAttribute('aria-label',x.h);dlg.innerHTML='';if(location.hash)mark(location.pathname+location.search);const undo=backClose(()=>later(close));dlg.showModal();dlg.classList.remove('bye');
  const back=el(`<button type="button" class="fx" data-focus aria-label="Close">×</button><div class="evb"><div class="evt"><span class="kind">${x.kind}</span><h3>${x.h}</h3><p class="at">${x.at}<br>${x.when}</p><p>${x.p}</p>${x.see?`<a class="btn full" href="${x.see[1]}">${x.see[0]}</a>`:''}</div><div class="gal"><div class="gv"><div class="gt" tabindex="0" role="group" aria-label="${n} photos">${x.all.map((t,i)=>`<img src="images/events/all/${x.id}-${i+1}.jpg" alt="${t}">`).join('')}</div><button type="button" class="gp" aria-label="Previous photo">‹</button><button type="button" class="gx" aria-label="Next photo">›</button></div><p class="gc" aria-live="polite"></p><div class="gn">${x.all.map((t,i)=>`<button type="button" aria-label="Photo ${i+1}: ${t}"><img src="images/events/all/${x.id}-${i+1}.jpg" alt=""></button>`).join('')}</div></div></div>`);
- /* S: size of the hand. T: where the top of the open badge sits, with room above it for the hand */
- const S=innerHeight<560?.62:phone()?1:1.2,H=phone()?innerHeight:660,T=Math.round(Math.max(106*S,phone()?0:(innerHeight-H)/2+30)),bd=b.closest('.badge'),up=still?0:24,ease='cubic-bezier(.5,.05,.15,1)';
+ /* S: size of mini Akshaya and the strap. T: where the top of the open badge sits, with room above it for her. She stands on the badge, SIDE of the strap, with her toes DIP behind its top edge */
+ const TALL=139,DIP=9,SIDE=-47,S=innerHeight<560?.55:phone()?.82:Math.min(1.15,Math.max(.8,innerHeight/860)),H=phone()?innerHeight:660,T=Math.round(Math.max((TALL-DIP)*S+14,phone()?0:(innerHeight-H)/2+30)),bd=b.closest('.badge'),up=still?0:20,ease='cubic-bezier(.5,.05,.15,1)';
  const size=()=>phone()?{w:dlg.clientWidth,h:innerHeight-T}:{w:Math.min(1080,dlg.clientWidth-24),h:Math.min(H,innerHeight-T-14)};
  const spot=()=>{const r=b.getBoundingClientRect();return{x:r.left,y:r.top-up,w:r.width,h:r.height}};
- let topKind='cardi';try{topKind=JSON.parse(sessionStorage.look||'{}').top||topKind}catch{}
- const rig=document.createElement('div');rig.className='lan rig';rig.innerHTML=LAN;dlg.style.setProperty('--strap',x.cloth.replace('background:',''));dlg.append(rig);
- const q=c=>rig.querySelectorAll(c),run=(els,f,ms,o={})=>Promise.all([...els].map(e=>e.animate(f,{duration:ms,easing:ease,fill:'both',...o}).finished)).catch(()=>{}),far=()=>`translateX(${Math.max(260,dlg.clientWidth-spot().x-spot().w/2+120)}px)`;
- const near=()=>{const r=spot();return{left:r.x+r.w/2+'px',top:r.y+'px',transform:'scale(1)'}},open_={left:'50%',top:T+'px',transform:`scale(${S})`},put=o=>Object.assign(rig.style,o);
+ /* layers that move together: the strap, then her with a hand around it, then the badge, then the gold clip */
+ dlg.style.setProperty('--strap',x.cloth.replace('background:',''));const her=document.createElement('div'),line=document.createElement('div'),rig=document.createElement('div'),body=document.createElement('div');her.className='lan her';her.append(body);line.className='lan line';line.innerHTML=LAN.slice(0,LAN.indexOf('<i class="clip'));rig.className='lan rig';rig.innerHTML='<i class="clip"></i>';dlg.append(line,her,rig);const both=[line,her,rig];
+ const run=(els,f,ms,o={})=>Promise.all([...els].map(e=>e.animate(f,{duration:ms,easing:ease,fill:'both',...o}).finished)).catch(()=>{}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const near=()=>{const r=spot();return{left:r.x+r.w/2+'px',top:r.y+'px',transform:'scale(1)'}},open_={left:'50%',top:T+'px',transform:`scale(${S})`},put=o=>both.forEach(e=>Object.assign(e.style,o));
  const copy=()=>{const r=spot(),d=document.createElement('div');d.className='held';d.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;d.innerHTML=`<span class="badge"><span class="fa">${badge(x)}</span></span>`;dlg.prepend(d);return d};
- const fist=(on,ms)=>{const d=on?'normal':'reverse',o={direction:d};run(q('.curl'),[{transform:'scaleX(.1)',opacity:0},{transform:'scaleX(.4)',opacity:1,offset:.2},{transform:'none',opacity:1}],ms,o);run(q('.thumb'),[{transform:'rotate(38deg)'},{transform:'none'}],ms,o);return run(q('.reach'),[{transform:'none'},{transform:'scaleX(.2)'}],ms,o)};
+ const M=window.MINI&&MINI.take(body,TALL),pose=p=>M&&MINI.pose(p);if(M){const e=body.firstChild;e.style.transformOrigin=`${M.w/2}px ${M.feet}px`;e.style.transform=`translate(${SIDE-M.w/2}px,${DIP-M.feet}px) scale(${M.m})`}
+ /* she hops between the floor and the badge. If she is out of sight she rises from behind the badge, or ducks back down behind it */
+ const duck=[{transform:`translateY(${TALL+20}px)`},{transform:'none'}];
+ const hop=(p,back)=>{const r=near(),dx=p.x-parseFloat(r.left)-SIDE,dy=p.y-(parseFloat(r.top)+up+DIP),far=Math.hypot(dx,dy),ms=Math.min(660,420+far*.3),tall=70+far*.16,F=[];for(let i=0;i<=24;i++){const k=i/24,q=back?1-k:k;F.push({transform:`translate(${dx*(1-q)}px,${dy*(1-q)-tall*4*k*(1-k)}px) scale(${1/M.m+(1-1/M.m)*q})`})}pose({lift:.55,yaw:(back?1:-1)*Math.sign(dx)*.7,happy:1});return run([body],F,ms,{easing:'cubic-bezier(.35,.1,.6,.95)'})};
  const drop=[{transform:`translateY(${up}px)`},{transform:'none'}];
- const me=main={src:b,undo,tidy:()=>bd.classList.remove('off')};
- if(!still){busy=1;put(near());const c=copy();bd.classList.add('off');
-  const arm=[{transform:far()},{transform:'none'}];run([rig,c],[drop[0],drop[0]],1);
-  await run([rig,c],drop,170);if(main!==me)return;c.remove();busy=0}else bd.classList.add('off')
+ const me=main={src:b,undo,tidy:()=>{bd.classList.remove('off');M&&MINI.give()}};
+ if(!still){busy=1;put(near());const c=copy();bd.classList.add('off');run([...both,c],[drop[0],drop[0]],1);
+  if(M){if(M.see)await hop({x:M.x,y:M.y});else{pose({happy:1});await run([body],duck,380)}if(main!==me)return;pose({up:1});await wait(110);if(main!==me)return}
+  await run([...both,c],drop,170);if(main!==me)return;pose({hold:1,happy:1});c.remove();busy=0}else{bd.classList.add('off');pose({hold:1})}
  const f=main=flip(dlg,spot,()=>{const s=size();return{x:(dlg.clientWidth-s.w)/2,y:T,...s}},`<span class="badge"><span class="fa">${badge(x)}</span></span>`,back,`left:0;right:0;top:${T}px;margin:0 auto;`+(phone()?`width:100%;height:calc(100dvh - ${T}px)`:`width:min(1080px,calc(100% - 24px));height:min(${H}px,calc(100dvh - ${T+14}px))`));
- dlg.append(rig);f.classList.add('evf');f.src=b;f.undo=undo;f.tidy=me.tidy;b.style.visibility='hidden';
- const carry=(ms,o)=>run([rig],[near(),{...open_,left:dlg.clientWidth/2+'px'}],ms,o);
- if(still)put(open_);else carry(760).then(()=>{if(main===f){rig.getAnimations().forEach(a=>a.cancel());put(open_)}});
+ f.classList.add('evf');f.src=b;f.undo=undo;f.tidy=me.tidy;b.style.visibility='hidden';
+ const settle=()=>both.forEach(e=>e.getAnimations().forEach(a=>a.cancel())),carry=(ms,o)=>run(both,[near(),{...open_,left:dlg.clientWidth/2+'px'}],ms,o);
+ if(still)put(open_);else carry(760).then(()=>{if(main===f){settle();put(open_);pose({hold:1})}});
  const shut=f.shut;f.shut=done=>{if(still)return shut(()=>{f.tidy();done()});carry(520,{direction:'reverse'});
-  shut(async()=>{busy=1;const c=copy();rig.getAnimations().forEach(a=>a.cancel());put(near());await run([rig,c],drop,150,{direction:'reverse'});if(main!==f)return;f.tidy();busy=0;done()})};
+  shut(async()=>{busy=1;const c=copy();settle();put(near());pose({up:1});await run([...both,c],drop,220,{direction:'reverse'});if(main!==f)return;
+   if(M){const p=MINI.floor();if(p)await hop(p,1);else{pose({});await run([body],duck,320,{direction:'reverse'})}if(main!==f)return;MINI.give(p)}f.tidy();busy=0;done()})};
  const t=back.querySelector('.gt'),dots=[...back.querySelectorAll('.gn button')],cap=back.querySelector('.gc');let at=-1;
  const now=()=>cl(Math.round(t.scrollLeft/(t.clientWidth||1)),0,n-1),see=()=>{const i=now();if(i===at)return;at=i;cap.innerHTML=`${x.all[i]} <span>${i+1} of ${n}</span>`;dots.forEach((d,k)=>d.setAttribute('aria-current',k===i))},go=i=>t.scrollTo({left:(i+n)%n*t.clientWidth,behavior:still?'instant':'smooth'});
  t.onscroll=see;see();dots.forEach((d,i)=>d.onclick=()=>go(i));back.querySelector('.gp').onclick=()=>go(now()-1);back.querySelector('.gx').onclick=()=>go(now()+1);

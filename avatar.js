@@ -138,8 +138,8 @@ function start(){
  const chat=mk('div','mchat',`<header><b>mini Akshaya</b><small>${CHAT_URL?'(AI chatbot)':'(chatbot)'}</small><button type="button" aria-label="Close chat">×</button></header><button type="button" class="mdress">${HANGER}Change my outfit</button><div class="mlog" role="log" aria-live="polite"></div><div class="mchips"></div><form><input type="text" maxlength="300" autocomplete="off" aria-label="Ask me something" placeholder="Ask me something"><button aria-label="Send">↑</button></form><button type="button" class="mrest">Hide mini me</button>`);chat.hidden=true;chat.setAttribute('role','dialog');chat.setAttribute('aria-label','Chat with mini Akshaya');
  const log=chat.querySelector('.mlog'),inp=chat.querySelector('input'),chips=chat.querySelector('.mchips');
  const mb=el.querySelector('.mb'),mi=el.querySelector('.mi'),holeEl=el.querySelector('.mhole');let clip='';let bw=62,bh=140,CW=0,CH=0,FEET=0;const measure=()=>{CW=el.offsetWidth;CH=el.offsetHeight;FEET=CH*.885;bw=CW*.54;bh=CH*.79;const rx=CW*.32,ry=CH*.11,cx=CW/2,cy=CH*.875;clip=`path('M-60 -90H${CW+60}V${cy}H${cx+rx}A${rx} ${ry} 0 0 1 ${cx-rx} ${cy}H-60Z')`};
- let sit=0,x=0,y=0,path=[],mode='idle',until=0,hover=0,held=null,said=0,open=0,talkT=0,waveT=0,spinT=0,mx=null,my=null,gone=0,placed=0,fade=1,lastPrint=[0,0],foot=1,speed=90;
- const o={walk:0,phase:0,wave:0,yaw:0,lookX:0,lookY:0,lift:0,t:0};let B=null,S=null,pic=null,tr=null,vel=0,rem=0,raf=0,last=0,blink=2,mood='smile',LOOK=null;
+ let act=null,sit=0,x=0,y=0,path=[],mode='idle',until=0,hover=0,held=null,said=0,open=0,talkT=0,waveT=0,spinT=0,mx=null,my=null,gone=0,placed=0,fade=1,lastPrint=[0,0],foot=1,speed=90;
+ const o={walk:0,phase:0,wave:0,yaw:0,lookX:0,lookY:0,lift:0,up:0,hold:0,t:0};let B=null,S=null,pic=null,tr=null,vel=0,rem=0,raf=0,last=0,blink=2,mood='smile',LOOK=null;
  const vh=()=>innerHeight,NAV=64;
  const seen=()=>placed&&!sit&&y-bh>=scrollY+NAV-4&&y<=scrollY+vh()-4&&x>0&&x<world.W;
  /* the best empty spot on screen right now */
@@ -181,7 +181,7 @@ function start(){
  const hopOff=()=>{const{cols,rows,stand}=world,q=ledge.getBoundingClientRect(),f0=y-CH*.213,a=Math.max(0,Math.floor(f0/C)),b=Math.min(rows-1,a+Math.ceil(vh()*.9/C));let bd=1e9,t=null;for(let r=a;r<=b;r++)for(let c=0;c<cols;c++)if(stand[r*cols+c]){const X=(c+.5)*C,Y=(r+.5)*C;if(X<q.right+4&&X>q.left-4&&Y<q.bottom+scrollY)continue;const d=Math.hypot(X-x,Y-f0-CH*.45);if(d<bd){bd=d;t=[X,Y]}}
   hi.classList.remove('on');sitting(0);waveT=0;if(!t)return;const far=Math.hypot(t[0]-x,t[1]-y);leap={a:[x,y],b:t,t:0,T:Math.min(.85,.5+far/900),h:CH*.32+far*.12}};
  const dive=()=>{path=[];vel=0;mode='idle';hi.classList.remove('on');tr={to:null,t:0,out:1};el.classList.add('hop')};
- function follow(){if(!world.ok||gone||held||open||tr||leap)return;const quiet=performance.now()-lsc>260;
+ function follow(){if(!world.ok||gone||held||open||tr||leap||act)return;const quiet=performance.now()-lsc>260;
   if(sit){if(scrollY<18)return;if(calm)sitting(0);else{hopOff();return}}
   if(calm){if(!quiet&&placed||seen())return;const s=spot(null);if(!s)return;const was=placed&&fade;x=s[2];y=s[3];placed=1;fade=0;put();clearTimeout(follow.t);follow.t=setTimeout(()=>{fade=1;put()},was?260:30);return}
   if(comfy()&&world.free(x,y)&&!path.length)return;
@@ -198,7 +198,7 @@ function start(){
  const vv=window.visualViewport;const sheet=()=>{const H=vv?vv.height:vh(),gap=vv?Math.max(0,vh()-vv.height-vv.offsetTop):0;chat.style.cssText=`bottom:${gap}px;max-height:${Math.min(540,H-(gap?12:150))}px`;chat.classList.remove('low','side')};if(vv)vv.addEventListener('resize',()=>{if(open&&SMALL())sheet()});
  const place=()=>{if(!chat.hidden&&SMALL())sheet();const cx=x,top=y-bh-scrollY-lift,bot=y-scrollY;for(const b of[hi,chat]){if(b===chat&&(chat.hidden||SMALL()))continue;const w=b.offsetWidth,l=Math.max(12,Math.min(document.documentElement.clientWidth-w-12,cx-w/2));b.style.left=l+'px';b.style.setProperty('--tail',Math.max(26,Math.min(w-26,cx-l))+'px');b.classList.remove('low','side');b.style.top=b.style.bottom='auto';
    if(b===hi){if(top>NAV+(sit?42:56))b.style.bottom=vh()-top+(sit?1:12)+'px';else{b.classList.add('low');b.style.top=bot+14+'px'}continue}
-   const up=top-NAV-20,dn=vh()-bot-28;if(up>=330){b.style.bottom=vh()-top+12+'px';b.style.maxHeight=Math.min(480,up)+'px'}else if(dn>=330){b.classList.add('low');b.style.top=bot+16+'px';b.style.maxHeight=Math.min(480,dn)+'px'}else{b.classList.add('side');b.style.maxHeight=vh()-NAV-24+'px';b.style.bottom='12px';const W=document.documentElement.clientWidth;if(W>700)b.style.left=(cx>W/2?Math.max(12,cx-bw/2-w-18):Math.min(W-w-12,cx+bw/2+18))+'px'}}};
+   const up=top-NAV-20,dn=vh()-bot-28;if(up>=470){b.style.bottom=vh()-top+12+'px';b.style.maxHeight=Math.min(500,up)+'px'}else if(dn>=470){b.classList.add('low');b.style.top=bot+16+'px';b.style.maxHeight=Math.min(500,dn)+'px'}else{b.classList.add('side');b.style.maxHeight=vh()-NAV-24+'px';b.style.bottom='12px';const W=document.documentElement.clientWidth;if(W>700)b.style.left=(cx>W/2?Math.max(12,cx-bw/2-w-18):Math.min(W-w-12,cx+bw/2+18))+'px'}}};
  const speak=(t,ms=2200)=>{hi.textContent=t;hi.classList.add('on');place();clearTimeout(speak.t);speak.t=setTimeout(()=>hi.classList.remove('on'),ms)};
  const greet=()=>{waveT=1.7;speak(['Hi!','Hi! Want to chat?','Want to pick my outfit?'][said++%3])};
  const add=(cls,text,link)=>{const p=document.createElement(link?'div':'p');p.className=cls;if(link){const s=document.createElement('p');s.textContent=text;const a=document.createElement('a');a.textContent=link[0];a.href=link[1][0]==='#'&&link[1]!=='#dress'?HOME+link[1]:link[1];if(/^https/.test(link[1])){a.target='_blank';a.rel='noopener'}else if(link[1]==='#dress')a.onclick=e=>{e.preventDefault();closet()};else if(link[1][0]==='#')a.onclick=()=>shut(true);p.append(s,a)}else p.textContent=text;log.append(p);log.scrollTop=1e6;place();return p};
@@ -222,7 +222,7 @@ function start(){
  addEventListener('scroll',()=>{hover=0;stuck=0;const nw=performance.now(),dy=scrollY-ly0,dt=Math.max(8,nw-lsc);ly0=scrollY;sv=dt>200?0:sv*.7+dy/dt*300;if(dy)sdir=dy>0?1:-1;lsc=nw;if(open||hi.classList.contains('on'))place();later()},{passive:true});
  const map=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1));survey(bw,bh);mapped=performance.now();if(sit)seat();else if(placed&&!world.free(x,y)&&!path.length&&!open&&!tr&&!leap)follow();stuck=0;place()};let rt=0,rh=0;const remap=()=>{clearTimeout(rt);rt=setTimeout(map,300)};
  addEventListener('resize',remap);new ResizeObserver(()=>{const h=document.documentElement.scrollHeight;if(Math.abs(h-rh)>8){rh=h;remap()}}).observe(document.body);document.fonts&&document.fonts.ready.then(remap);
- const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const real=Math.min(.1,(ms-last)/1000),dt=Math.min(.06,real);last=ms;if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on;if(!leap)lift+=((air?14:0)-lift)*Math.min(1,dt*14);if(fade<1&&placed&&world.free(x,y))fade=Math.min(1,fade+dt*2.4);
+ const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const real=Math.min(.1,(ms-last)/1000),dt=Math.min(.06,real);last=ms;if(act){perform(real);return}if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on;if(!leap)lift+=((air?14:0)-lift)*Math.min(1,dt*14);if(fade<1&&placed&&world.free(x,y))fade=Math.min(1,fade+dt*2.4);
   if(leap){const L=leap;L.t+=real;const k=Math.min(1,L.t/L.T);x=L.a[0]+(L.b[0]-L.a[0])*k;y=L.a[1]+(L.b[1]-L.a[1])*k*(.35+.65*k);lift=L.h*4*k*(1-k);o.lift=Math.max(o.lift,.45*(1-k));if(k>=1){leap=null;lift=0;lastPrint=[x,y];ask0=0}}
   if(tr)sink(real);let go=mode==='walk'&&path.length&&!open&&!air&&!hover&&!tr,ty=0;if(!go)vel=0;
   if(go){vel+=(Math.min(speed,40+Math.sqrt(500*Math.max(0,rem)))-vel)*Math.min(1,real*7);let d=vel*real;rem-=d;const ah=path[Math.min(3,path.length-1)];ty=Math.atan2(ah[0]-x,ah[1]-y);while(d>0&&path.length){const[px,py]=path[0],r=Math.hypot(px-x,py-y);if(r<=d){x=px;y=py;d-=r;path.shift()}else{const ux=(px-x)/r,uy=(py-y)/r;x+=ux*d;y+=uy*d;if(Math.hypot(x-lastPrint[0],y-lastPrint[1])>21){lastPrint=[x,y];print(ux,uy)}d=0}}o.phase+=vel*real*.105;if(!path.length)mode='idle';else step.y=ty}
@@ -230,6 +230,19 @@ function start(){
   const e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('walk',go?Math.min(1.15,.8+vel/500):0,9);let want=go?step.y||0:leap?Math.atan2(leap.b[0]-leap.a[0],60)*.7:0;if(spinT>0){spinT-=dt}let df=want-o.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));o.yaw+=df*Math.min(1,dt*8);e('lift',air?1:0,tr?5:12);waveT=Math.max(0,waveT-dt);talkT=Math.max(0,talkT-dt);e('wave',waveT>0&&!air&&!go?1:0,10);
   let lx=0,ly=0;if(mx!==null&&!go){lx=Math.max(-.75,Math.min(.75,(mx-x)/420));ly=Math.max(-.2,Math.min(.42,(y-bh*.75-scrollY-my)/560))}if(hover||open){ly=Math.max(ly,.3);if(open)lx*=.4}e('lookX',lx,6);e('lookY',ly,6);
   blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=(waveT>0&&!go)||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(S){if(m!==mood)S.a.face(mood=m);B.pose(S.a,o);S.draw()}else if(pic)pic.style.transform=sit?'':`translateY(${(-Math.abs(Math.sin(o.phase))*5*o.walk).toFixed(1)}px) rotate(${(Math.sin(o.phase)*4.5*o.walk).toFixed(1)}deg)`;put();if(open||hi.classList.contains('on'))place()};
+ /* helping with a badge: flashcards.js borrows her, moves her around inside the open badge, and tells her which pose to hold */
+ const perform=dt=>{o.t+=dt;const e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('up',act.up||0,15);e('hold',act.hold||0,11);e('lift',act.lift||0,12);e('walk',0,9);e('wave',0,10);e('yaw',act.yaw||0,9);let lx=0;if(mx!==null&&act.hold)lx=Math.max(-.6,Math.min(.6,(mx-innerWidth/2)/620));e('lookX',lx,6);e('lookY',act.up?-.2:act.hold?.1:0,7);
+  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=act.happy?'happy':blink<0?'blink':'smile';if(S){if(m!==mood)S.a.face(mood=m);B.pose(S.a,o);S.draw()}};
+ const pin=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1))};
+ window.MINI={
+  /* returns where her feet are on the screen (or no spot, if she is out of sight), and her size */
+  take(host,tall){if(gone||act||!(S||pic||calm)||!world.ok||el.style.display==='none')return null;shut(true);hi.classList.remove('on');measure();const see=placed&&!tr&&!leap&&y>scrollY+NAV+30&&y-bh<scrollY+vh();
+   act={x,y,see};held=null;path=[];vel=0;mode='idle';tr=leap=null;lift=0;waveT=0;el.classList.remove('hop','held');holeEl.style.scale=0;mb.style.cssText=mi.style.cssText='';if(sit)sitting(0);o.sit=0;
+   const m=tall/bh;host.append(el);el.inert=true;el.classList.add('hop');el.style.opacity=1;el.style.transform='';S&&S.size(CW,CH,Math.min(4,(devicePixelRatio||1)*Math.max(1,m)));return{see,x,y:y-scrollY,w:CW,feet:FEET,m}},
+  pose(p){if(act)Object.assign(act,{up:0,hold:0,lift:0,yaw:0,happy:0},p)},
+  /* the floor she hops back down to */
+  floor(){if(!act||!world.ok)return null;if(act.see&&act.y-bh>=scrollY+NAV&&act.y<=scrollY+vh()-4&&world.free(act.x,act.y))return{x:act.x,y:act.y-scrollY};const s=spot(null);return s&&{x:s[2],y:s[3]-scrollY}},
+  give(at){if(!act)return;act=null;yard.append(el);el.inert=false;el.classList.remove('hop');el.style.transformOrigin='';pin();o.up=o.hold=0;if(at){x=at.x;y=at.y+scrollY;placed=1;fade=1;lastPrint=[x,y]}else placed=0;ask0=0;put();later()}};
  const wake=()=>{if((S||pic)&&!raf&&!gone&&!document.hidden){last=performance.now();raf=requestAnimationFrame(step)}},sleep=()=>{cancelAnimationFrame(raf);raf=0};
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake());
  const LK=()=>{try{return JSON.parse(store.get('look'))}catch{return null}};
@@ -261,6 +274,6 @@ function start(){
  if(store.get('mini')==='off'){gone=1;document.documentElement.classList.add('nomini');el.style.display='none'}else bring.style.display='none';measure();
  if(calm){flat();return}
  const root=new URL('.',here?here.src:location.href);
- import(new URL('avatar-body.js?v=6',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
+ import(new URL('avatar-body.js?v=8',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
 const go=()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(start,{timeout:1500});document.readyState==='complete'?go():addEventListener('load',go);
 })();

@@ -111,4 +111,6 @@ export function pose(a,o){const w=o.walk,s=Math.sin(o.phase),t=o.t,lift=o.lift||
  a.arms.forEach((m,i)=>{const k=i?1:-1;const bg=!i&&a.look.bag;m.a.rotation.set(-s*k*(bg?.3:.55)*w-(bg?-.02:.05),0,k*(.16+(bg?.1:0)+.02*Math.sin(t*2))+k*1.5*lift);m.e.rotation.set(-.22-.3*w,0,0)});
  if(o.sit){a.body.position.y=0;a.legs.forEach((l,i)=>{const k=Math.sin(t*4.4+(i?Math.PI:0));l.h.rotation.x=-1.32-.05*k;l.k.rotation.x=1.2-.62*k});a.body.rotation.z=Math.sin(t*2.2)*.025;if(!o.wave)a.arms.forEach((m,i)=>{m.a.rotation.set(.12,0,(i?1:-1)*.42);m.e.rotation.set(-.1,0,0)})}
  if(o.wave>0){const m=a.arms[1],q=o.wave;m.a.rotation.z=m.a.rotation.z*(1-q)+q*1.86;m.a.position.z=.1*q;m.a.rotation.x*=1-q;m.e.rotation.x*=1-q;m.e.rotation.z=q*(.62+.34*Math.sin(t*9))}else a.arms[1].e.rotation.z=0;
+ /* hold: one arm out to the side, a hand around the strap. up: the same arm lifting it off the hook */
+ const q=Math.max(o.hold||0,o.up||0);if(q>.01){const m=a.arms[1],n=a.arms[0],g=(v,p,to)=>{v[p]+=(to-v[p])*q};g(m.a.rotation,'x',-.12);g(m.a.rotation,'z',1.5+.45*(o.up||0)+.02*Math.sin(t*2));g(m.e.rotation,'x',0);g(m.e.rotation,'z',.12);g(n.a.rotation,'z',-.3)}
  a.neck.rotation.set(-o.lookY,o.lookX,s*.03*w+(o.tilt||0));const h=s*.05*w+Math.sin(t*1.6)*.012;a.tail.rotation.set(.05*w+o.lookY*.7,0,h);a.locks.forEach((l,i)=>l.rotation.set(o.lookY*.45,0,h*.5))}
