@@ -13,8 +13,11 @@ mark{font-style:italic}
 h3{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
 .aside{font-weight:500;font-size:clamp(16px,1.5vw,19px);letter-spacing:-.02em;margin-top:18px}
 .wrap{width:min(1200px,100% - 40px);margin-inline:auto}
-/* on laptops, leave a path on both sides wide enough for mini Akshaya to walk */
-@media(min-width:900px){.wrap{width:min(1200px,100% - 168px)}}
+/* mini Akshaya's path: an empty strip beside the content, on both sides on laptops and on the right on smaller screens.
+   If a visitor hides her, the page goes back to its full width. */
+@media(min-width:900px){html:not(.nomini) .wrap{width:min(1200px,100% - 168px)}}
+@media(max-width:899px){html:not(.nomini) :is(main,footer) .wrap{width:auto;margin-inline:20px var(--lane,72px)}}
+@media(max-width:700px){html{--lane:47px}}
 .band{padding-block:clamp(72px,9vw,128px)}
 mark{background:linear-gradient(var(--blue),var(--blue)) 0 82%/100% .26em no-repeat;color:inherit}
 .dark mark{background:none;color:var(--blue);text-decoration:underline;text-decoration-thickness:.035em;text-underline-offset:.1em}

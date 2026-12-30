@@ -46,10 +46,12 @@ async function reply(q){past.push({role:'user',content:q});if(CHAT_URL){try{cons
 const C=8;
 const world={ok:0};
 const SOLID='.stk,img,svg,video,button,input,textarea,.win,.say,.fc,.badge,.ask,.alert,.reply,.btn,.album,.hero .page';
-function survey(bw,bh){const W=document.documentElement.clientWidth,H=document.documentElement.scrollHeight,cols=Math.floor(W/C),rows=Math.ceil(H/C),sy=scrollY,sat=new Int32Array((cols+1)*(rows+1)),hit=new Uint8Array(cols*rows),pad=7;
+function survey(bw,bh){const W=document.documentElement.clientWidth,H=document.documentElement.scrollHeight,cols=Math.floor(W/C),rows=Math.ceil(H/C),sy=scrollY,sat=new Int32Array((cols+1)*(rows+1)),hit=new Uint8Array(cols*rows),pad=SMALL()?4:7;
+ /* rows that scroll sideways only count for the part you can see */
+ const cut=(r,e)=>{const s=e.closest('.rail,.modes ul');if(!s)return r;const q=s.getBoundingClientRect(),left=Math.max(r.left,q.left),right=Math.min(r.right,q.right);return{left,right,top:r.top,bottom:r.bottom,width:right-left,height:r.height}};
  const add=r=>{if(r.width<2||r.height<2)return;const x0=Math.max(0,Math.floor((r.left-pad)/C)),x1=Math.min(cols-1,Math.floor((r.right+pad)/C)),y0=Math.max(0,Math.floor((r.top+sy-pad)/C)),y1=Math.min(rows-1,Math.floor((r.bottom+sy+pad)/C));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)hit[y*cols+x]=1};
  const roots=document.querySelectorAll('body>header,body>ul,body>.modes,main,body>footer'),rg=document.createRange();
- roots.forEach(root=>{root.querySelectorAll(SOLID).forEach(e=>add(e.getBoundingClientRect()));const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){if(!n.data.trim()||n.parentElement.closest('style,script,.fc,.flip,.win,.stk'))continue;rg.selectNodeContents(n);for(const r of rg.getClientRects())add(r)}});
+ roots.forEach(root=>{root.querySelectorAll(SOLID).forEach(e=>add(cut(e.getBoundingClientRect(),e)));const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){if(!n.data.trim()||n.parentElement.closest('style,script,.fc,.flip,.win,.stk'))continue;rg.selectNodeContents(n);for(const r of rg.getClientRects())add(cut(r,n.parentElement))}});
  for(let y=0;y<rows;y++)for(let x=0,s=0;x<cols;x++){s+=hit[y*cols+x];sat[(y+1)*(cols+1)+x+1]=sat[y*(cols+1)+x+1]+s}
  const sum=(x0,y0,x1,y1)=>sat[(y1+1)*(cols+1)+x1+1]-sat[y0*(cols+1)+x1+1]-sat[(y1+1)*(cols+1)+x0]+sat[y0*(cols+1)+x0];
  const hw=Math.ceil(bw/2/C),up=Math.ceil(bh/C),stand=new Uint8Array(cols*rows);
@@ -100,7 +102,8 @@ body{position:relative}.myard{position:absolute;inset:0;overflow:hidden;overflow
 .mchat :is(button,input,a):focus-visible,.mrest:focus-visible{outline:3px solid #3B82C4;outline-offset:2px}
 .mback{position:fixed;z-index:20;right:14px;bottom:14px;min-height:44px;padding:0 18px;border:2px solid #14213D;border-radius:99px;background:#fff;color:#14213D;font:600 15px Poppins,sans-serif;cursor:pointer}
 @media(pointer:coarse){#mini>button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}}
-@media(max-width:700px){#mini{--w:82px;--h:116px}#mini>button{left:14%;right:14%;top:4%;bottom:6%}
+@media(max-width:899px){#mini{--w:100px;--h:142px}}
+@media(max-width:700px){#mini{--w:60px;--h:85px}#mini>button{left:12%;right:12%;top:0;bottom:2%}
  .mchat{left:0;right:0;width:100%;border-radius:24px 24px 0 0;box-shadow:0 0 0 2px #14213D,0 -14px 50px rgba(12,20,40,.35);padding-bottom:env(safe-area-inset-bottom)}.mchat::after{display:none}
  .mchat header button{width:48px;height:48px}.mchips button{padding:11px 16px;font-size:15px}.mchat form button,.mchat input{height:48px}.mchat form button{width:48px}.mrest{padding:10px 14px 14px}.mlog a{padding:8px 0}}
 @media(max-width:700px) and (prefers-reduced-motion:no-preference){.mchat{animation:mup .32s cubic-bezier(.2,.8,.2,1)}@keyframes mup{from{translate:0 100%}}}
@@ -161,32 +164,34 @@ function start(){
  const hole=(a,b)=>{path=[];hi.classList.remove('on');vel=0;mode='idle';tr={to:[a,b],t:0,out:showing()};el.classList.add('hop');if(!tr.out)arrive()};
  const arrive=()=>{[x,y]=tr.to;placed=1;fade=1;lastPrint=[x,y];tr.out=false;tr.t=0};
  const sink=dt=>{const c=v=>Math.max(0,Math.min(1,v)),ez=v=>1-(1-c(v))**3,D=CH*.98;tr.t+=dt;const t=tr.t;let h,d;
-  if(tr.out){const p=c((t-.24)/.5);h=t<.72?ez(t/.26):1-c((t-.76)/.2);d=p<.32?-CH*.09*Math.sin(p/.32*Math.PI):D*((p-.32)/.68)**2;if(t>1){arrive();h=0;d=D}}
+  if(tr.out){const p=c((t-.24)/.5);h=t<.72?ez(t/.26):1-c((t-.76)/.2);d=p<.32?-CH*.09*Math.sin(p/.32*Math.PI):D*((p-.32)/.68)**2;if(t>1){if(tr.to)arrive();else{tr=null;placed=0;el.classList.remove('hop')}h=0;d=D}}
   else{const p=c((t-.3)/.62);h=t<1.02?ez(t/.3):1-ez((t-1.02)/.3);d=p<.6?D-(D+CH*.13)*ez(p/.6):-CH*.13*(1-((p-.6)/.4)**2);if(t>1.34){tr=null;h=d=0;el.classList.remove('hop')}}
-  o.lift=Math.max(o.lift,d<-1?.5:0);holeEl.style.scale=h;mi.style.transform=d?`translateY(${d.toFixed(1)}px)`:'';mb.style.clipPath=d>0?clip:''};
+  o.lift=Math.max(o.lift,d<-1?.5:0);holeEl.style.scale=h;if(!placed)d=0;mi.style.transform=d?`translateY(${d.toFixed(1)}px)`:'';mb.style.clipPath=d>0?clip:''};
  /* when the page opens she sits on top of the name window, kicking her feet, until the reader scrolls past */
  const ledge=MODEL?null:document.querySelector('.hero .page');
  const seat=()=>{const q=ledge.getBoundingClientRect();x=q.right-Math.max(bw*.75,q.width*.13);y=q.top+scrollY+CH*.213;placed=1;fade=1;path=[];mode='idle';put()};
  const sitting=v=>{sit=v;o.sit=v;el.classList.toggle('sit',!!v);still()};
  const still=()=>{const i=el.querySelector('img');if(i&&LOOK)i.src=sit?`images/sit-${LOOK.id||'cardi'}.${calm?'png':'webp'}`:`images/mini-${LOOK.id||'cardi'}.png`};
- /* Keep the reader company: walk along as they scroll, a little faster when she falls behind.
-    The hole is only for when she is out of sight and can't catch up on foot. */
- let sdir=1,sv=0,lsc=0,stuck=0,ask0=0,popped=-9;
- const comfy=()=>placed&&y-bh>=scrollY+NAV+6&&y<=scrollY+vh()-8;
- const getUp=()=>{const ny=ledge.getBoundingClientRect().top+scrollY-9;sitting(0);lift=ny-y;y=ny;lastPrint=[x,y]};
- function follow(){if(!world.ok||gone||held||open||tr)return;const quiet=performance.now()-lsc>420;
-  if(sit){if(y-bh*.62>scrollY+NAV+30)return;getUp()}
+ /* Keep the reader company: walk along as they scroll, at an easy pace.
+    The circle is only for when the reader scrolls so fast that she would have to run: she drops in, and pops up where they stop. */
+ let sdir=1,sv=0,lsc=0,stuck=0,ask0=0,leap=null;
+ const comfy=()=>placed&&y-bh>=scrollY+NAV+4&&y<=scrollY+vh()-8;
+ /* hop off the window and land on the nearest empty floor */
+ const hopOff=()=>{const{cols,rows,stand}=world,q=ledge.getBoundingClientRect(),f0=y-CH*.213,a=Math.max(0,Math.floor(f0/C)),b=Math.min(rows-1,a+Math.ceil(vh()*.9/C));let bd=1e9,t=null;for(let r=a;r<=b;r++)for(let c=0;c<cols;c++)if(stand[r*cols+c]){const X=(c+.5)*C,Y=(r+.5)*C;if(X<q.right+4&&X>q.left-4&&Y<q.bottom+scrollY)continue;const d=Math.hypot(X-x,Y-f0-CH*.45);if(d<bd){bd=d;t=[X,Y]}}
+  hi.classList.remove('on');sitting(0);waveT=0;if(!t)return;const far=Math.hypot(t[0]-x,t[1]-y);leap={a:[x,y],b:t,t:0,T:Math.min(.85,.5+far/900),h:CH*.32+far*.12}};
+ const dive=()=>{path=[];vel=0;mode='idle';hi.classList.remove('on');tr={to:null,t:0,out:1};el.classList.add('hop')};
+ function follow(){if(!world.ok||gone||held||open||tr||leap)return;const quiet=performance.now()-lsc>260;
+  if(sit){if(scrollY<18)return;if(calm)sitting(0);else{hopOff();return}}
   if(calm){if(!quiet&&placed||seen())return;const s=spot(null);if(!s)return;const was=placed&&fade;x=s[2];y=s[3];placed=1;fade=0;put();clearTimeout(follow.t);follow.t=setTimeout(()=>{fade=1;put()},was?260:30);return}
   if(comfy()&&world.free(x,y)&&!path.length)return;
-  const ahead=quiet?0:Math.max(-vh()*.45,Math.min(vh()*.45,sv*.4)),top=Math.max(0,Math.min(world.H-vh(),scrollY+ahead));
-  if(path.length){const e=path[path.length-1][1];if(e-bh>=top+NAV+6&&e<=top+vh()-8)return}
-  const gap=placed?Math.max(0,scrollY-y,y-bh-scrollY-vh()):1e9;let s=null;
-  if(gap<vh()*1.3){const reach=flood(x,y,Math.min(y,top)-260,Math.max(y,top+vh())+160);s=reach&&spot(reach,top);
-   if(s&&reach.has(s[0],s[1])){const L=reach.dist(s[0],s[1]);if(!(quiet&&!showing()&&L>vh()*1.5)){const run=path.length>0;stroll(route([[x,y],...reach.path(s[0],s[1]).slice(1)]),comfy()?115:Math.max(130,Math.min(430,L/1.4)));if(!run)lastPrint=[x,y];return}}}
-  /* left behind, or no way through on foot */
+  if(!quiet&&Math.abs(sv)>1700&&showing()&&!comfy()){dive();return}
+  const ahead=quiet?0:Math.max(-vh()*.3,Math.min(vh()*.3,sv*.3)),top=Math.max(0,Math.min(world.H-vh(),scrollY+ahead));
+  if(path.length){const e=path[path.length-1][1];if(e-bh>=top+NAV+4&&e<=top+vh()-8)return}
+  const gap=placed?Math.max(0,scrollY+NAV-y,y-bh-scrollY-vh()):1e9;let s=null;
+  if(gap<vh()*.16){const reach=flood(x,y,Math.min(y,top)-260,Math.max(y,top+vh())+160);s=reach&&spot(reach,top);
+   if(s&&reach.has(s[0],s[1])){const L=reach.dist(s[0],s[1]),run=path.length>0;stroll(route([[x,y],...reach.path(s[0],s[1]).slice(1)]),Math.max(90,Math.min(240,L/2.2)));if(!run)lastPrint=[x,y];return}}
   if(showing()){if(quiet)stuck=1;return}
-  /* on a phone there is little empty space, so she waits until the reader really stops before popping up */
-  if(performance.now()-lsc<(SMALL()?900:420)||o.t-popped<(SMALL()?3.5:2.2))return;s=spot(null);if(s){popped=o.t;hole(s[2],s[3])}else stuck=1}
+  if(!quiet)return;s=spot(null);if(s)hole(s[2],s[3]);else stuck=1}
  const print=(dx,dy)=>{const s=document.createElement('i');s.className='mstep';const a=Math.atan2(dy,dx);foot=-foot;s.style.cssText=`left:${x-Math.sin(a)*5*foot}px;top:${y+Math.cos(a)*4*foot}px;rotate:${a+Math.PI/2}rad;background:${world.tone(y)<130?'#fff':'#14213D'}`;s.onanimationend=()=>s.remove();yard.insertBefore(s,el)};
  /* speech bubbles sit above her, or below when there is no room */
  const vv=window.visualViewport;const sheet=()=>{const H=vv?vv.height:vh(),gap=vv?Math.max(0,vh()-vv.height-vv.offsetTop):0;chat.style.cssText=`bottom:${gap}px;max-height:${Math.min(540,H-(gap?12:150))}px`;chat.classList.remove('low','side')};if(vv)vv.addEventListener('resize',()=>{if(open&&SMALL())sheet()});
@@ -203,7 +208,7 @@ function start(){
  function shut(quiet){if(!open)return;open=0;chat.hidden=true;until=o.t+20;if(!quiet)btn.focus({preventScroll:true});later()}
  chat.querySelector('form').onsubmit=e=>{e.preventDefault();const v=inp.value;inp.value='';ask(v)};chat.querySelector('header button').onclick=()=>shut();chat.onkeydown=e=>{if(e.key==='Escape')shut()};chat.querySelector('.mdress').onclick=()=>closet();
  const bring=mk('button','mback','Bring back mini me');bring.type='button';
- const hide=v=>{gone=v;el.style.display=v?'none':'';bring.style.display=v?'':'none';store.set('mini',v?'off':'on');if(!v){placed=0;tr=null;holeEl.style.scale=0;mb.style.cssText=mi.style.cssText='';sitting(0);follow();wake()}};
+ const hide=v=>{gone=v;document.documentElement.classList.toggle('nomini',v);el.style.display=v?'none':'';bring.style.display=v?'':'none';store.set('mini',v?'off':'on');if(!v){placed=0;tr=leap=null;holeEl.style.scale=0;mb.style.cssText=mi.style.cssText='';sitting(0);follow();wake()}};
  chat.querySelector('.mrest').onclick=()=>{shut(true);hi.classList.remove('on');hide(true)};bring.onclick=()=>{hide(false);setTimeout(greet,900)};
  btn.onpointerenter=e=>{if(e.pointerType==='mouse'){hover=1;if(!open&&!held)greet()}};btn.onpointerleave=()=>{hover=0};btn.onfocus=()=>{if(btn.matches(':focus-visible')&&!open){hover=1;greet()}};btn.onblur=()=>{hover=0};
  /* pick her up and put her down; a plain press opens the chat */
@@ -212,17 +217,18 @@ function start(){
  const drop=()=>{if(!held)return;const was=held.on;held=null;el.classList.remove('held');if(was){btn.dataset.drag=1;if(world.free(x,y)){until=o.t+25;mode='idle'}else setTimeout(()=>{const s=spot(null);if(!s)return;let bd=1e9,t=s;const c0=Math.floor(x/C),r0=Math.floor(y/C);for(let r=Math.max(0,r0-52);r<=Math.min(world.rows-1,r0+52);r++)for(let c=0;c<world.cols;c++)if(world.stand[r*world.cols+c]){const d=Math.hypot(c-c0,r-r0);if(d<bd){bd=d;t=[c,r,(c+.5)*C,(r+.5)*C]}}hole(t[2],t[3])},350)}};btn.onpointerup=drop;btn.onpointercancel=drop;
  btn.onclick=()=>{if(btn.dataset.drag){delete btn.dataset.drag;return}open?shut():show()};
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY}},{passive:true});document.addEventListener('pointerleave',()=>mx=null);
- let mapped=0,lt=0,ly0=scrollY;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{if(!open&&performance.now()-mapped>2500)map();follow()},450)};
+ let mapped=0,lt=0,ly0=scrollY;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{if(!open&&performance.now()-mapped>2500)map();follow()},300)};
  addEventListener('scroll',()=>{hover=0;stuck=0;const nw=performance.now(),dy=scrollY-ly0,dt=Math.max(8,nw-lsc);ly0=scrollY;sv=dt>200?0:sv*.7+dy/dt*300;if(dy)sdir=dy>0?1:-1;lsc=nw;if(open||hi.classList.contains('on'))place();later()},{passive:true});
- const map=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1));survey(bw,bh);mapped=performance.now();if(sit)seat();else if(placed&&!world.free(x,y)&&!path.length&&!open&&!tr)follow();stuck=0;place()};let rt=0,rh=0;const remap=()=>{clearTimeout(rt);rt=setTimeout(map,300)};
+ const map=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1));survey(bw,bh);mapped=performance.now();if(sit)seat();else if(placed&&!world.free(x,y)&&!path.length&&!open&&!tr&&!leap)follow();stuck=0;place()};let rt=0,rh=0;const remap=()=>{clearTimeout(rt);rt=setTimeout(map,300)};
  addEventListener('resize',remap);new ResizeObserver(()=>{const h=document.documentElement.scrollHeight;if(Math.abs(h-rh)>8){rh=h;remap()}}).observe(document.body);document.fonts&&document.fonts.ready.then(remap);
- const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const real=Math.min(.1,(ms-last)/1000),dt=Math.min(.06,real);last=ms;if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on;lift+=((air?14:0)-lift)*Math.min(1,dt*14);if(fade<1&&placed&&world.free(x,y))fade=Math.min(1,fade+dt*2.4);
+ const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const real=Math.min(.1,(ms-last)/1000),dt=Math.min(.06,real);last=ms;if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on;if(!leap)lift+=((air?14:0)-lift)*Math.min(1,dt*14);if(fade<1&&placed&&world.free(x,y))fade=Math.min(1,fade+dt*2.4);
+  if(leap){const L=leap;L.t+=real;const k=Math.min(1,L.t/L.T);x=L.a[0]+(L.b[0]-L.a[0])*k;y=L.a[1]+(L.b[1]-L.a[1])*k*(.35+.65*k);lift=L.h*4*k*(1-k);o.lift=Math.max(o.lift,.45*(1-k));if(k>=1){leap=null;lift=0;lastPrint=[x,y];ask0=0}}
   if(tr)sink(real);let go=mode==='walk'&&path.length&&!open&&!air&&!hover&&!tr,ty=0;if(!go)vel=0;
-  if(go){vel+=(Math.min(speed,24+Math.sqrt(420*Math.max(0,rem)))-vel)*Math.min(1,real*5);let d=vel*real;rem-=d;const ah=path[Math.min(3,path.length-1)];ty=Math.atan2(ah[0]-x,ah[1]-y);while(d>0&&path.length){const[px,py]=path[0],r=Math.hypot(px-x,py-y);if(r<=d){x=px;y=py;d-=r;path.shift()}else{const ux=(px-x)/r,uy=(py-y)/r;x+=ux*d;y+=uy*d;if(Math.hypot(x-lastPrint[0],y-lastPrint[1])>21){lastPrint=[x,y];print(ux,uy)}d=0}}o.phase+=real*(5+vel*.033);if(!path.length)mode='idle';else step.y=ty}
-  if(!stuck&&!tr&&!open&&!hover&&!air&&t>ask0&&(path.length||sit||!comfy()||!world.free(x,y))){ask0=t+.28;follow()}
-  const e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('walk',go?Math.min(1.1,.35+vel/150):0,9);let want=go?step.y||0:0;if(spinT>0){spinT-=dt}let df=want-o.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));o.yaw+=df*Math.min(1,dt*8);e('lift',air?1:0,tr?5:12);waveT=Math.max(0,waveT-dt);talkT=Math.max(0,talkT-dt);e('wave',waveT>0&&!air&&!go?1:0,10);
+  if(go){vel+=(Math.min(speed,40+Math.sqrt(500*Math.max(0,rem)))-vel)*Math.min(1,real*7);let d=vel*real;rem-=d;const ah=path[Math.min(3,path.length-1)];ty=Math.atan2(ah[0]-x,ah[1]-y);while(d>0&&path.length){const[px,py]=path[0],r=Math.hypot(px-x,py-y);if(r<=d){x=px;y=py;d-=r;path.shift()}else{const ux=(px-x)/r,uy=(py-y)/r;x+=ux*d;y+=uy*d;if(Math.hypot(x-lastPrint[0],y-lastPrint[1])>21){lastPrint=[x,y];print(ux,uy)}d=0}}o.phase+=vel*real*.105;if(!path.length)mode='idle';else step.y=ty}
+  if(!stuck&&!tr&&!leap&&!open&&!hover&&!air&&t>ask0&&(path.length||sit||!comfy()||!world.free(x,y))){ask0=t+(sit?.05:Math.abs(sv)>1500?.07:.28);follow()}
+  const e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('walk',go?Math.min(1.15,.8+vel/500):0,9);let want=go?step.y||0:leap?Math.atan2(leap.b[0]-leap.a[0],60)*.7:0;if(spinT>0){spinT-=dt}let df=want-o.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));o.yaw+=df*Math.min(1,dt*8);e('lift',air?1:0,tr?5:12);waveT=Math.max(0,waveT-dt);talkT=Math.max(0,talkT-dt);e('wave',waveT>0&&!air&&!go?1:0,10);
   let lx=0,ly=0;if(mx!==null&&!go){lx=Math.max(-.75,Math.min(.75,(mx-x)/420));ly=Math.max(-.2,Math.min(.42,(y-bh*.75-scrollY-my)/560))}if(hover||open){ly=Math.max(ly,.3);if(open)lx*=.4}e('lookX',lx,6);e('lookY',ly,6);
-  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=(waveT>0&&!go)||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(S){if(m!==mood)S.a.face(mood=m);B.pose(S.a,o);S.draw()}else if(pic)pic.style.transform=sit?'':`translateY(${(-Math.abs(Math.sin(o.phase))*3*o.walk).toFixed(1)}px) rotate(${(Math.sin(o.phase)*4.5*o.walk).toFixed(1)}deg)`;put();if(open||hi.classList.contains('on'))place()};
+  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=(waveT>0&&!go)||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(S){if(m!==mood)S.a.face(mood=m);B.pose(S.a,o);S.draw()}else if(pic)pic.style.transform=sit?'':`translateY(${(-Math.abs(Math.sin(o.phase))*5*o.walk).toFixed(1)}px) rotate(${(Math.sin(o.phase)*4.5*o.walk).toFixed(1)}deg)`;put();if(open||hi.classList.contains('on'))place()};
  const wake=()=>{if((S||pic)&&!raf&&!gone&&!document.hidden){last=performance.now();raf=requestAnimationFrame(step)}},sleep=()=>{cancelAnimationFrame(raf);raf=0};
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake());
  const LK=()=>{try{return JSON.parse(store.get('look'))}catch{return null}};
@@ -249,11 +255,11 @@ function start(){
   const end=()=>{undo();cancelAnimationFrame(r);D.fit&&removeEventListener('resize',D.fit);G&&G.end();D.close();D.remove();if(!gone){btn.focus({preventScroll:true});waveT=1.6;speak('Thanks! How do I look?',2400)}};D.querySelector('.dx').onclick=D.querySelector('.dn').onclick=end;D.oncancel=e=>{e.preventDefault();end()};D.onclick=e=>{if(e.target===D)end()};draw();D.querySelector('.dl button').focus({preventScroll:true})}
  const dressHash=()=>{if(location.hash==='#dress'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}closet()}};addEventListener('hashchange',dressHash);
 
- const first=()=>{if(ledge&&!gone&&scrollY<40&&!location.hash&&ledge.getBoundingClientRect().top-CH*.58>NAV){sitting(1);seat();setTimeout(()=>{if(sit&&!open&&!document.querySelector('dialog[open]')){store.set('met','1');waveT=2.6;speak('Hi! '+TAP+' me to chat',4200)}},900);return}follow();setTimeout(()=>{if(!open&&!gone&&!store.get('met')&&seen()&&!document.querySelector('dialog[open]')){store.set('met','1');waveT=2;speak('Hi! '+TAP+' me to chat',3400)}},2600)};
+ const first=()=>{if(ledge&&!gone&&scrollY<40&&!location.hash){sitting(1);seat();setTimeout(()=>{if(sit&&!open&&!document.querySelector('dialog[open]')){store.set('met','1');waveT=2.6;speak('Hi! '+TAP+' me to chat',4200)}},900);return}follow();setTimeout(()=>{if(!open&&!gone&&!store.get('met')&&seen()&&!document.querySelector('dialog[open]')){store.set('met','1');waveT=2;speak('Hi! '+TAP+' me to chat',3400)}},2600)};
  const flat=()=>{const i=new Image;i.alt='';el.querySelector('canvas').replaceWith(i);if(calm)el.style.transition='opacity .25s';else pic=i;B=B||{LOOKS:['knit','blouse','cardi'].map((id,k)=>({id,name:['Black knit and glasses','White blouse and gray trousers','Cardigan and burgundy trousers'][k],top:id})),LEHENGA:{id:'lehenga',name:'Green lehenga',top:'lehenga'}};S=null;wear(LK()||(MODEL?B.LEHENGA:B.LOOKS[2]));map();wake();first();dressHash()};
- if(store.get('mini')==='off'){gone=1;el.style.display='none'}else bring.style.display='none';measure();
+ if(store.get('mini')==='off'){gone=1;document.documentElement.classList.add('nomini');el.style.display='none'}else bring.style.display='none';measure();
  if(calm){flat();return}
  const root=new URL('.',here?here.src:location.href);
- import(new URL('avatar-body.js?v=5',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
+ import(new URL('avatar-body.js?v=6',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
 const go=()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(start,{timeout:1500});document.readyState==='complete'?go():addEventListener('load',go);
 })();

@@ -106,7 +106,7 @@ export function stage(canvas,look){const r=new T.WebGLRenderer({canvas,alpha:tru
   end(){toss(S.a.root);r.dispose();r.forceContextLoss()}};S.wear(look);return S}
 /* state.sit: sitting on a ledge, kicking her feet. */
 /* pose(a, state): state has walk 0..1, phase, wave 0..1, yaw, lookX, lookY, lift 0..1, t */
-export function pose(a,o){const w=o.walk,s=Math.sin(o.phase),t=o.t,lift=o.lift||0;a.root.rotation.y=o.yaw;a.body.position.y=Math.abs(Math.cos(o.phase))*.03*w+Math.sin(t*2)*.008;a.body.rotation.z=s*.035*w+(lift?Math.sin(t*9)*.09*lift:0);
+export function pose(a,o){const w=o.walk,s=Math.sin(o.phase),t=o.t,lift=o.lift||0;a.root.rotation.y=o.yaw;a.body.position.y=Math.abs(Math.cos(o.phase))*.06*w+Math.sin(t*2)*.008;a.body.rotation.z=s*.035*w+(lift?Math.sin(t*9)*.09*lift:0);
  a.legs.forEach((l,i)=>{const k=i?1:-1;l.h.rotation.x=s*k*.62*w+Math.sin(t*11+i*3)*.6*lift;l.k.rotation.x=Math.max(0,-Math.cos(o.phase)*k)*.8*w+.35*lift});
  a.arms.forEach((m,i)=>{const k=i?1:-1;const bg=!i&&a.look.bag;m.a.rotation.set(-s*k*(bg?.3:.55)*w-(bg?-.02:.05),0,k*(.16+(bg?.1:0)+.02*Math.sin(t*2))+k*1.5*lift);m.e.rotation.set(-.22-.3*w,0,0)});
  if(o.sit){a.body.position.y=0;a.legs.forEach((l,i)=>{const k=Math.sin(t*4.4+(i?Math.PI:0));l.h.rotation.x=-1.32-.05*k;l.k.rotation.x=1.2-.62*k});a.body.rotation.z=Math.sin(t*2.2)*.025;if(!o.wave)a.arms.forEach((m,i)=>{m.a.rotation.set(.12,0,(i?1:-1)*.42);m.e.rotation.set(-.1,0,0)})}
