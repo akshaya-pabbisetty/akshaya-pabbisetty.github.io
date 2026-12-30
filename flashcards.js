@@ -117,13 +117,14 @@ const hints=[...document.querySelectorAll('.deck')].map(d=>hinter([...d.children
 const stopHints=()=>{while(hints.length)hints.pop()()};let miniSeen=0,miniStop=null;
 /* ---------- cards that flip in place ---------- */
 /* To add an event: add a line here. kind, name, place, date, what I did, [button, link], fabric. */
-/* badges: [kind, name, place, date, what it was like, project card it opens (or 0), fabric of the strap, photo (or 0)]
+/* badges: [kind, name, place, date, what it was like, project card it opens (or 0), fabric of the strap, photo (or 0), photo for the back (optional)]
    to add a photo, put the file in images/events/ and write its name in the last spot, like 'crowdstrike.jpg' */
 const EVENTS=[
-['Office visit','CrowdStrike','Arlington, VA','October 2026','I visited their office with the AI Club. We met the team and learned about their internships.',0,u('redcheck',64),0],
+['Office visit','Cloudforce','National Harbor, MD','November 2026','I spoke on a panel about AI in education with other George Mason students.',0,g('#14213D'),'cloudforce-panel.jpg','cloudforce.jpg'],
+['Office visit','CrowdStrike','Arlington, VA','October 2026','I visited their office with the AI Club. We met the team and learned about their internships.',0,u('redcheck',64),'crowdstrike.jpg','crowdstrike-room.jpg'],
 ['Summit','AWS Summit','Washington, DC','Summer 2026','I heard from companies like Red Hat, Elastic and Anthropic, and entered the hackathon with three teammates.','#safersync',g('#6B0F1A'),0],
 ['Hackathon','Patriot HackFest','Online, George Mason','November 2026','The theme was life underground. My team planned, built and filmed our idea together.','#hollow',u('tartan',90),0],
-['Hackathon','VTHacks 14','Virginia Tech','Fall 2026','A student hackathon at Virginia Tech. I went with a team and we built our project together.','#mediz',u('greentartan',90),0],
+['Hackathon','VTHacks 14','Virginia Tech','Fall 2026','A student hackathon at Virginia Tech. My team of three built our project in under 24 hours.','#mediz',u('greentartan',90),'vthacks-team.jpg','vthacks.jpg'],
 ['Hackathon','PatriotHacks','George Mason University','February 2026','George Mason’s Valentine’s weekend hackathon, held together with HackFax.',0,u('pinstripe',22),0]];
 const ASKS=[
 ['Where could it help?','AI can read X-rays and CT scans. That helps most in places where specialists are hard to find.','Chhaperia & Khanna, 2024'],
@@ -135,7 +136,7 @@ const flipper=(host,list,cls,front,backside)=>{if(!host)return;const all=list.ma
 flipper(document.getElementById('asks'),ASKS,'ask',x=>`<b>${x[0]}</b>`,x=>`<span>${x[1]}</span><small>${x[2]}</small>`);
 document.querySelectorAll('.ask .fa').forEach(e=>e.style.cssText=u('pinstripe',22));
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.600-2.400h6.800L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.200" r="3.600"/></svg>';
-flipper(document.getElementById('rail'),EVENTS,'badge',x=>`<span class="top">${x[7]?`<img src="images/events/${x[7]}" alt="" loading="lazy">`:CAM}</span><span class="bd"><span class="kind">${x[0]}</span><b>${x[1]}</b><span class="at">${x[2]}<br>${x[3]}</span></span>`,x=>`<span>${x[4]}</span>${x[5]?`<a class="btn full" href="${x[5]}">See the project</a>`:''}`);
+flipper(document.getElementById('rail'),EVENTS,'badge',x=>`<span class="top">${x[7]?`<img src="images/events/${x[7]}" alt="Akshaya at ${x[1]}" loading="lazy">`:CAM}</span><span class="bd"><span class="kind">${x[0]}</span><b>${x[1]}</b><span class="at">${x[2]}<br>${x[3]}</span></span>`,x=>`${x[8]?`<img src="images/events/${x[8]}" alt="" loading="lazy">`:''}<span>${x[4]}</span>${x[5]?`<a class="btn full" href="${x[5]}">See the project</a>`:''}`);
 document.querySelectorAll('.badge').forEach((d,i)=>{const t=document.createElement('style');d.id='badge-'+i;t.textContent=`#badge-${i}{--strap:${EVENTS[i][6].replace('background:','')}}`;document.head.append(t)});
 const dlg=document.createElement('dialog');dlg.className='fdlg';document.body.append(dlg);
 let busy=0,main=null,sub=null;const phone=()=>innerWidth<=700,later=f=>busy?setTimeout(()=>later(f),80):f();
