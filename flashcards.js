@@ -175,23 +175,22 @@ async function event(x,b){if(busy||main)return;const y=b.closest('.badge').getBo
  const size=()=>phone()?{w:dlg.clientWidth,h:innerHeight-T}:{w:Math.min(1080,dlg.clientWidth-24),h:Math.min(H,innerHeight-T-14)};
  const spot=()=>{const r=b.getBoundingClientRect();return{x:r.left,y:r.top-up,w:r.width,h:r.height}};
  let topKind='cardi';try{topKind=JSON.parse(sessionStorage.look||'{}').top||topKind}catch{}
- const art=HAND(topKind),rig=document.createElement('div');rig.className='lan rig';rig.innerHTML=art.back+LAN+art.front;dlg.style.setProperty('--strap',x.cloth.replace('background:',''));dlg.append(rig);
+ const rig=document.createElement('div');rig.className='lan rig';rig.innerHTML=LAN;dlg.style.setProperty('--strap',x.cloth.replace('background:',''));dlg.append(rig);
  const q=c=>rig.querySelectorAll(c),run=(els,f,ms,o={})=>Promise.all([...els].map(e=>e.animate(f,{duration:ms,easing:ease,fill:'both',...o}).finished)).catch(()=>{}),far=()=>`translateX(${Math.max(260,dlg.clientWidth-spot().x-spot().w/2+120)}px)`;
  const near=()=>{const r=spot();return{left:r.x+r.w/2+'px',top:r.y+'px',transform:'scale(1)'}},open_={left:'50%',top:T+'px',transform:`scale(${S})`},put=o=>Object.assign(rig.style,o);
  const copy=()=>{const r=spot(),d=document.createElement('div');d.className='held';d.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;d.innerHTML=`<span class="badge"><span class="fa">${badge(x)}</span></span>`;dlg.prepend(d);return d};
  const fist=(on,ms)=>{const d=on?'normal':'reverse',o={direction:d};run(q('.curl'),[{transform:'scaleX(.1)',opacity:0},{transform:'scaleX(.4)',opacity:1,offset:.2},{transform:'none',opacity:1}],ms,o);run(q('.thumb'),[{transform:'rotate(38deg)'},{transform:'none'}],ms,o);return run(q('.reach'),[{transform:'none'},{transform:'scaleX(.2)'}],ms,o)};
  const drop=[{transform:`translateY(${up}px)`},{transform:'none'}];
  const me=main={src:b,undo,tidy:()=>bd.classList.remove('off')};
- if(!still){busy=1;put(near());const c=copy();bd.classList.add('off');fist(0,1);
+ if(!still){busy=1;put(near());const c=copy();bd.classList.add('off');
   const arm=[{transform:far()},{transform:'none'}];run([rig,c],[drop[0],drop[0]],1);
-  await run(q('.arm'),arm,400,{easing:'cubic-bezier(.2,.7,.3,1)'});if(main!==me)return;await fist(1,150);if(main!==me)return;
-  await run([rig,c],drop,170);if(main!==me)return;c.remove();busy=0}else{bd.classList.add('off');q('.reach')[0].style.display='none'}
+  await run([rig,c],drop,170);if(main!==me)return;c.remove();busy=0}elsebd.classList.add('off')
  const f=main=flip(dlg,spot,()=>{const s=size();return{x:(dlg.clientWidth-s.w)/2,y:T,...s}},`<span class="badge"><span class="fa">${badge(x)}</span></span>`,back,`left:0;right:0;top:${T}px;margin:0 auto;`+(phone()?`width:100%;height:calc(100dvh - ${T}px)`:`width:min(1080px,calc(100% - 24px));height:min(${H}px,calc(100dvh - ${T+14}px))`));
  dlg.append(rig);f.classList.add('evf');f.src=b;f.undo=undo;f.tidy=me.tidy;b.style.visibility='hidden';
  const carry=(ms,o)=>run([rig],[near(),{...open_,left:dlg.clientWidth/2+'px'}],ms,o);
  if(still)put(open_);else carry(760).then(()=>{if(main===f){rig.getAnimations().forEach(a=>a.cancel());put(open_)}});
  const shut=f.shut;f.shut=done=>{if(still)return shut(()=>{f.tidy();done()});carry(520,{direction:'reverse'});
-  shut(async()=>{busy=1;const c=copy();rig.getAnimations().forEach(a=>a.cancel());put(near());await run([rig,c],drop,150,{direction:'reverse'});if(main!==f)return;await fist(0,110);await run(q('.arm'),[{transform:'none'},{transform:far()}],230,{easing:'cubic-bezier(.5,0,.8,.4)'});if(main!==f)return;f.tidy();busy=0;done()})};
+  shut(async()=>{busy=1;const c=copy();rig.getAnimations().forEach(a=>a.cancel());put(near());await run([rig,c],drop,150,{direction:'reverse'});if(main!==f)return;f.tidy();busy=0;done()})};
  const t=back.querySelector('.gt'),dots=[...back.querySelectorAll('.gn button')],cap=back.querySelector('.gc');let at=-1;
  const now=()=>cl(Math.round(t.scrollLeft/(t.clientWidth||1)),0,n-1),see=()=>{const i=now();if(i===at)return;at=i;cap.innerHTML=`${x.all[i]} <span>${i+1} of ${n}</span>`;dots.forEach((d,k)=>d.setAttribute('aria-current',k===i))},go=i=>t.scrollTo({left:(i+n)%n*t.clientWidth,behavior:still?'instant':'smooth'});
  t.onscroll=see;see();dots.forEach((d,i)=>d.onclick=()=>go(i));back.querySelector('.gp').onclick=()=>go(now()-1);back.querySelector('.gx').onclick=()=>go(now()+1);
