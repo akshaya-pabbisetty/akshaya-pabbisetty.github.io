@@ -139,9 +139,9 @@ function start(){
  const vh=()=>innerHeight,NAV=64;
  const seen=()=>placed&&!sit&&y-bh>=scrollY+NAV-4&&y<=scrollY+vh()-4&&x>0&&x<world.W;
  /* the best empty spot on screen right now */
- function spot(reach,wander){const{cols,stand,sum,up}=world,t=Math.ceil((scrollY+NAV+bh)/C),b=Math.floor((scrollY+vh()-14)/C),aim=scrollY+vh()*.66;let best=null,bs=-1e9;for(let r=t;r<=b;r++)for(let c=0;c<cols;c++){if(!stand[r*cols+c])continue;const px=(c+.5)*C,py=(r+.5)*C;let s=-Math.abs(py-aim)*.1;
+ function spot(reach,top=scrollY){const{cols,stand,sum,up}=world,t=Math.max(0,Math.ceil((top+NAV+bh+12)/C)),b=Math.min(world.rows-1,Math.floor((top+vh()-14)/C)),aim=top+vh()*(sdir>0?.76:.5);let best=null,bs=-1e9;for(let r=t;r<=b;r++)for(let c=0;c<cols;c++){if(!stand[r*cols+c])continue;const px=(c+.5)*C,py=(r+.5)*C;let s=-Math.abs(py-aim)*.1;
    const a0=Math.max(0,c-Math.ceil(bw/C)),a1=Math.min(cols-1,c+Math.ceil(bw/C));if(r<world.rows-3&&!sum(a0,Math.max(0,r-up-2),a1,Math.min(world.rows-1,r+2))){s+=34;const w2=Math.ceil(bw*1.6/C);if(!sum(Math.max(0,c-w2),Math.max(0,r-up-6),Math.min(cols-1,c+w2),Math.min(world.rows-1,r+5)))s+=64}if(world.tone(py)>235)s+=62;
-   const on=reach&&reach.has(c,r)&&reach.dist(c,r)<vh()*1.05;if(!on&&wander)continue;if(on)s+=70-reach.dist(c,r)*.03;if(mx!==null&&Math.abs(mx-px)<110&&my+scrollY>py-bh-50&&my+scrollY<py+50)s-=60;if(wander){const d=Math.hypot(px-x,py-y);if(d<90)s-=120;s+=Math.random()*46}
+   /* a spot she can walk to always wins, and a short walk beats a long one */if(reach&&reach.has(c,r))s+=1000-reach.dist(c,r)*.12;if(mx!==null&&Math.abs(mx-px)<110&&my+scrollY>py-bh-50&&my+scrollY<py+50)s-=60;
    if(s>bs){bs=s;best=[c,r,px,py]}}return best}
  const put=()=>{el.style.transform=`translate3d(${(x-CW/2).toFixed(1)}px,${(y-FEET-lift).toFixed(1)}px,0)`;el.style.opacity=placed?fade:0};let lift=0;
  const showing=()=>placed&&y>scrollY+NAV&&y-bh<scrollY+vh();
@@ -151,30 +151,42 @@ function start(){
   /* swing a little wide at each corner, the way people do, so it can be rounded off */
   for(let i=1;i<pts.length-1;i++){const[a,b,c]=[pts[i-1],pts[i],pts[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,m=Math.hypot(c[0]-b[0],c[1]-b[1])||1,u=(b[0]-a[0])/l-(c[0]-b[0])/m,v=(b[1]-a[1])/l-(c[1]-b[1])/m;for(const w of[90,66,46,30,18]){const q=[b[0]+u*w,b[1]+v*w];if(world.free(q[0],q[1])&&line(a,q)&&line(q,c)){pts[i]=q;break}}}
   const d=[];for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[p,q]=pts[i],n=Math.max(1,Math.round(Math.hypot(p-a,q-b)/9));for(let k=i>1?1:0;k<=n;k++)d.push([a+(p-a)*k/n,b+(q-b)*k/n])}const n=d.length;if(n<5)return d.slice(1);
-  const amp=Math.min(74,n*9*.2)*(Math.random()<.5?-1:1),wave=n*9<420?1:Math.round(n*9/380),e=d.map((p,i)=>{const a=d[Math.max(0,i-4)],b=d[Math.min(n-1,i+4)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=amp*Math.sin(Math.PI*wave*i/(n-1));for(const m of[1,.8,.6,.4,.2]){const q=[p[0]-(b[1]-a[1])/l*o*m,p[1]+(b[0]-a[0])/l*o*m];if(world.free(q[0],q[1]))return q}return p});
+  const amp=Math.min(74,n*9*.2)*bend,wave=n*9<420?1:Math.round(n*9/380),e=d.map((p,i)=>{const a=d[Math.max(0,i-4)],b=d[Math.min(n-1,i+4)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=amp*Math.sin(Math.PI*wave*i/(n-1));for(const m of[1,.8,.6,.4,.2]){const q=[p[0]-(b[1]-a[1])/l*o*m,p[1]+(b[0]-a[0])/l*o*m];if(world.free(q[0],q[1]))return q}return p});
   for(let k=0;k<260;k++){const w=k<200?4:1;for(let i=1;i<n-1;i++){const a=e[Math.max(0,i-w)],b=e[Math.min(n-1,i+w)],m=(i<w||i>n-1-w)?[(e[i-1][0]+e[i+1][0])/2,(e[i-1][1]+e[i+1][1])/2]:[(a[0]+b[0])/2,(a[1]+b[1])/2];for(const g of[.3,.1]){const q=[e[i][0]+(m[0]-e[i][0])*g,e[i][1]+(m[1]-e[i][1])*g];if(world.free(q[0],q[1])){e[i]=q;break}}}}return e.slice(1)};
  /* a walk is natural if it has no sharp turn and no long, ruler-straight stretch along the page */
  const natural=(q,far)=>{let run=0;for(let i=4;i<q.length;i++){const a=Math.atan2(q[i][1]-q[i-4][1],q[i][0]-q[i-4][0]);if(Math.abs(Math.sin(2*a))<.05){run+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(run>far)return false}else run=0;if(i>=8){let t=a-Math.atan2(q[i-4][1]-q[i-8][1],q[i-4][0]-q[i-8][0]);t=Math.abs(Math.atan2(Math.sin(t),Math.cos(t)));if(t>.62)return false}}return true};
- const route=p=>{for(let k=0;k<5;k++){const c=curve(p);if(natural([p[0],...c],190))return c}return null};
+ let bend=1;const route=p=>{const a=curve(p);if(p.length<2||natural([p[0],...a],190))return a;bend=-bend;const b=curve(p);if(natural([p[0],...b],190))return b;bend=-bend;return a};
  const stroll=(p,max)=>{path=p;rem=0;let a=[x,y];for(const q of path){rem+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}speed=max;mode=path.length?'walk':'idle'};
  /* no way to walk there: a hole opens, she drops in, and pops up out of another one */
  const hole=(a,b)=>{path=[];hi.classList.remove('on');vel=0;mode='idle';tr={to:[a,b],t:0,out:showing()};el.classList.add('hop');if(!tr.out)arrive()};
  const arrive=()=>{[x,y]=tr.to;placed=1;fade=1;lastPrint=[x,y];tr.out=false;tr.t=0};
  const sink=dt=>{const c=v=>Math.max(0,Math.min(1,v)),ez=v=>1-(1-c(v))**3,D=CH*.98;tr.t+=dt;const t=tr.t;let h,d;
   if(tr.out){const p=c((t-.24)/.5);h=t<.72?ez(t/.26):1-c((t-.76)/.2);d=p<.32?-CH*.09*Math.sin(p/.32*Math.PI):D*((p-.32)/.68)**2;if(t>1){arrive();h=0;d=D}}
-  else{const p=c((t-.3)/.62);h=t<1.02?ez(t/.3):1-ez((t-1.02)/.3);d=p<.6?D-(D+CH*.13)*ez(p/.6):-CH*.13*(1-((p-.6)/.4)**2);if(t>1.34){tr=null;h=d=0;el.classList.remove('hop');until=o.t+6+Math.random()*5;if(!seen())later()}}
+  else{const p=c((t-.3)/.62);h=t<1.02?ez(t/.3):1-ez((t-1.02)/.3);d=p<.6?D-(D+CH*.13)*ez(p/.6):-CH*.13*(1-((p-.6)/.4)**2);if(t>1.34){tr=null;h=d=0;el.classList.remove('hop')}}
   o.lift=Math.max(o.lift,d<-1?.5:0);holeEl.style.scale=h;mi.style.transform=d?`translateY(${d.toFixed(1)}px)`:'';mb.style.clipPath=d>0?clip:''};
  /* when the page opens she sits on top of the name window, kicking her feet, until the reader scrolls past */
  const ledge=MODEL?null:document.querySelector('.hero .page');
  const seat=()=>{const q=ledge.getBoundingClientRect();x=q.right-Math.max(bw*.75,q.width*.13);y=q.top+scrollY+CH*.213;placed=1;fade=1;path=[];mode='idle';put()};
  const sitting=v=>{sit=v;o.sit=v;el.classList.toggle('sit',!!v);still()};
  const still=()=>{const i=el.querySelector('img');if(i&&LOOK)i.src=sit?`images/sit-${LOOK.id||'cardi'}.${calm?'png':'webp'}`:`images/mini-${LOOK.id||'cardi'}.png`};
- /* go somewhere empty that the reader can see */
- function follow(wander){if(!world.ok||gone||held||open||tr)return;if(sit){if(y>scrollY+NAV)return;sitting(0)}if(!wander&&seen()&&world.free(x,y)&&!path.length)return;
-  const near=placed&&y>scrollY-vh()*.8&&y<scrollY+vh()*1.8,reach=near?flood(x,y,Math.min(y,scrollY)-300,Math.max(y,scrollY+vh())+300):null,s=spot(reach,wander);if(!s){if(!showing())path=[];return}
-  if(calm){const was=placed&&fade;x=s[2];y=s[3];placed=1;fade=0;put();clearTimeout(follow.t);follow.t=setTimeout(()=>{fade=1;put()},was?260:30);return}
-  if(reach&&reach.has(s[0],s[1])&&reach.dist(s[0],s[1])<vh()*1.05){const p=route([[x,y],...reach.path(s[0],s[1]).slice(1)]);if(!p){wander?until=o.t+4:hole(s[2],s[3]);return}stroll(p,wander?62:Math.max(95,Math.min(215,reach.dist(s[0],s[1])/3)));lastPrint=[x,y];until=o.t+15+Math.random()*9}
-  else if(!wander)hole(s[2],s[3])}
+ /* Keep the reader company: walk along as they scroll, a little faster when she falls behind.
+    The hole is only for when she is out of sight and can't catch up on foot. */
+ let sdir=1,sv=0,lsc=0,stuck=0,ask0=0,popped=-9;
+ const comfy=()=>placed&&y-bh>=scrollY+NAV+6&&y<=scrollY+vh()-8;
+ const getUp=()=>{const ny=ledge.getBoundingClientRect().top+scrollY-9;sitting(0);lift=ny-y;y=ny;lastPrint=[x,y]};
+ function follow(){if(!world.ok||gone||held||open||tr)return;const quiet=performance.now()-lsc>420;
+  if(sit){if(y-bh*.62>scrollY+NAV+30)return;getUp()}
+  if(calm){if(!quiet&&placed||seen())return;const s=spot(null);if(!s)return;const was=placed&&fade;x=s[2];y=s[3];placed=1;fade=0;put();clearTimeout(follow.t);follow.t=setTimeout(()=>{fade=1;put()},was?260:30);return}
+  if(comfy()&&world.free(x,y)&&!path.length)return;
+  const ahead=quiet?0:Math.max(-vh()*.45,Math.min(vh()*.45,sv*.4)),top=Math.max(0,Math.min(world.H-vh(),scrollY+ahead));
+  if(path.length){const e=path[path.length-1][1];if(e-bh>=top+NAV+6&&e<=top+vh()-8)return}
+  const gap=placed?Math.max(0,scrollY-y,y-bh-scrollY-vh()):1e9;let s=null;
+  if(gap<vh()*1.3){const reach=flood(x,y,Math.min(y,top)-260,Math.max(y,top+vh())+160);s=reach&&spot(reach,top);
+   if(s&&reach.has(s[0],s[1])){const L=reach.dist(s[0],s[1]);if(!(quiet&&!showing()&&L>vh()*1.5)){const run=path.length>0;stroll(route([[x,y],...reach.path(s[0],s[1]).slice(1)]),comfy()?115:Math.max(130,Math.min(430,L/1.4)));if(!run)lastPrint=[x,y];return}}}
+  /* left behind, or no way through on foot */
+  if(showing()){if(quiet)stuck=1;return}
+  /* on a phone there is little empty space, so she waits until the reader really stops before popping up */
+  if(performance.now()-lsc<(SMALL()?900:420)||o.t-popped<(SMALL()?3.5:2.2))return;s=spot(null);if(s){popped=o.t;hole(s[2],s[3])}else stuck=1}
  const print=(dx,dy)=>{const s=document.createElement('i');s.className='mstep';const a=Math.atan2(dy,dx);foot=-foot;s.style.cssText=`left:${x-Math.sin(a)*5*foot}px;top:${y+Math.cos(a)*4*foot}px;rotate:${a+Math.PI/2}rad;background:${world.tone(y)<130?'#fff':'#14213D'}`;s.onanimationend=()=>s.remove();yard.insertBefore(s,el)};
  /* speech bubbles sit above her, or below when there is no room */
  const vv=window.visualViewport;const sheet=()=>{const H=vv?vv.height:vh(),gap=vv?Math.max(0,vh()-vv.height-vv.offsetTop):0;chat.style.cssText=`bottom:${gap}px;max-height:${Math.min(540,H-(gap?12:150))}px`;chat.classList.remove('low','side')};if(vv)vv.addEventListener('resize',()=>{if(open&&SMALL())sheet()});
@@ -200,17 +212,17 @@ function start(){
  const drop=()=>{if(!held)return;const was=held.on;held=null;el.classList.remove('held');if(was){btn.dataset.drag=1;if(world.free(x,y)){until=o.t+25;mode='idle'}else setTimeout(()=>{const s=spot(null);if(!s)return;let bd=1e9,t=s;const c0=Math.floor(x/C),r0=Math.floor(y/C);for(let r=Math.max(0,r0-52);r<=Math.min(world.rows-1,r0+52);r++)for(let c=0;c<world.cols;c++)if(world.stand[r*world.cols+c]){const d=Math.hypot(c-c0,r-r0);if(d<bd){bd=d;t=[c,r,(c+.5)*C,(r+.5)*C]}}hole(t[2],t[3])},350)}};btn.onpointerup=drop;btn.onpointercancel=drop;
  btn.onclick=()=>{if(btn.dataset.drag){delete btn.dataset.drag;return}open?shut():show()};
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY}},{passive:true});document.addEventListener('pointerleave',()=>mx=null);
- let mapped=0,lt=0,lst=0,lsc=0;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{lst=performance.now();if(!open&&lst-mapped>2500)map();follow()},220)};
- addEventListener('scroll',()=>{hover=0;const nw=performance.now();if(nw-lsc>300)lst=nw;lsc=nw;if(open||hi.classList.contains('on'))place();later();if(performance.now()-lst>1500&&!seen()&&!path.length){lst=performance.now();follow()}},{passive:true});
- const map=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1));survey(bw,bh);mapped=performance.now();if(sit)seat();else if(placed&&!world.free(x,y)&&!path.length&&!open&&!tr)follow(0);place()};let rt=0,rh=0;const remap=()=>{clearTimeout(rt);rt=setTimeout(map,300)};
+ let mapped=0,lt=0,ly0=scrollY;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{if(!open&&performance.now()-mapped>2500)map();follow()},450)};
+ addEventListener('scroll',()=>{hover=0;stuck=0;const nw=performance.now(),dy=scrollY-ly0,dt=Math.max(8,nw-lsc);ly0=scrollY;sv=dt>200?0:sv*.7+dy/dt*300;if(dy)sdir=dy>0?1:-1;lsc=nw;if(open||hi.classList.contains('on'))place();later()},{passive:true});
+ const map=()=>{measure();S&&S.size(CW,CH,Math.min(2,devicePixelRatio||1));survey(bw,bh);mapped=performance.now();if(sit)seat();else if(placed&&!world.free(x,y)&&!path.length&&!open&&!tr)follow();stuck=0;place()};let rt=0,rh=0;const remap=()=>{clearTimeout(rt);rt=setTimeout(map,300)};
  addEventListener('resize',remap);new ResizeObserver(()=>{const h=document.documentElement.scrollHeight;if(Math.abs(h-rh)>8){rh=h;remap()}}).observe(document.body);document.fonts&&document.fonts.ready.then(remap);
  const step=ms=>{raf=requestAnimationFrame(step);if(ms-last<30)return;const real=Math.min(.1,(ms-last)/1000),dt=Math.min(.06,real);last=ms;if(document.querySelector('dialog[open]'))return;o.t+=dt;const t=o.t,air=held&&held.on;lift+=((air?14:0)-lift)*Math.min(1,dt*14);if(fade<1&&placed&&world.free(x,y))fade=Math.min(1,fade+dt*2.4);
   if(tr)sink(real);let go=mode==='walk'&&path.length&&!open&&!air&&!hover&&!tr,ty=0;if(!go)vel=0;
-  if(go){vel+=(Math.min(speed,24+Math.sqrt(420*Math.max(0,rem)))-vel)*Math.min(1,real*5);let d=vel*real;rem-=d;const ah=path[Math.min(3,path.length-1)];ty=Math.atan2(ah[0]-x,ah[1]-y);while(d>0&&path.length){const[px,py]=path[0],r=Math.hypot(px-x,py-y);if(r<=d){x=px;y=py;d-=r;path.shift()}else{const ux=(px-x)/r,uy=(py-y)/r;x+=ux*d;y+=uy*d;if(Math.hypot(x-lastPrint[0],y-lastPrint[1])>21){lastPrint=[x,y];print(ux,uy)}d=0}}o.phase+=vel*real*.105;if(!path.length){mode='idle';until=t+13+Math.random()*9}else step.y=ty}
-  else if(mode==='idle'&&!sit&&!tr&&!open&&!hover&&!air&&t>until&&seen()){until=t+15;follow(1)}
+  if(go){vel+=(Math.min(speed,24+Math.sqrt(420*Math.max(0,rem)))-vel)*Math.min(1,real*5);let d=vel*real;rem-=d;const ah=path[Math.min(3,path.length-1)];ty=Math.atan2(ah[0]-x,ah[1]-y);while(d>0&&path.length){const[px,py]=path[0],r=Math.hypot(px-x,py-y);if(r<=d){x=px;y=py;d-=r;path.shift()}else{const ux=(px-x)/r,uy=(py-y)/r;x+=ux*d;y+=uy*d;if(Math.hypot(x-lastPrint[0],y-lastPrint[1])>21){lastPrint=[x,y];print(ux,uy)}d=0}}o.phase+=real*(5+vel*.033);if(!path.length)mode='idle';else step.y=ty}
+  if(!stuck&&!tr&&!open&&!hover&&!air&&t>ask0&&(path.length||sit||!comfy()||!world.free(x,y))){ask0=t+.28;follow()}
   const e=(k,b,r)=>o[k]+=(b-o[k])*Math.min(1,dt*r);e('walk',go?Math.min(1.1,.35+vel/150):0,9);let want=go?step.y||0:0;if(spinT>0){spinT-=dt}let df=want-o.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));o.yaw+=df*Math.min(1,dt*8);e('lift',air?1:0,tr?5:12);waveT=Math.max(0,waveT-dt);talkT=Math.max(0,talkT-dt);e('wave',waveT>0&&!air&&!go?1:0,10);
   let lx=0,ly=0;if(mx!==null&&!go){lx=Math.max(-.75,Math.min(.75,(mx-x)/420));ly=Math.max(-.2,Math.min(.42,(y-bh*.75-scrollY-my)/560))}if(hover||open){ly=Math.max(ly,.3);if(open)lx*=.4}e('lookX',lx,6);e('lookY',ly,6);
-  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=(waveT>0&&!go)||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(S){if(m!==mood)S.a.face(mood=m);B.pose(S.a,o);S.draw()}else if(pic)pic.style.transform=sit?'':`translateY(${(-Math.abs(Math.sin(o.phase))*5*o.walk).toFixed(1)}px) rotate(${(Math.sin(o.phase)*4.5*o.walk).toFixed(1)}deg)`;put();if(open||hi.classList.contains('on'))place()};
+  blink-=dt;if(blink<-.13)blink=2+Math.random()*3.5;const m=(waveT>0&&!go)||air?'happy':talkT>0&&Math.sin(t*16)>0?'talk':blink<0?'blink':'smile';if(S){if(m!==mood)S.a.face(mood=m);B.pose(S.a,o);S.draw()}else if(pic)pic.style.transform=sit?'':`translateY(${(-Math.abs(Math.sin(o.phase))*3*o.walk).toFixed(1)}px) rotate(${(Math.sin(o.phase)*4.5*o.walk).toFixed(1)}deg)`;put();if(open||hi.classList.contains('on'))place()};
  const wake=()=>{if((S||pic)&&!raf&&!gone&&!document.hidden){last=performance.now();raf=requestAnimationFrame(step)}},sleep=()=>{cancelAnimationFrame(raf);raf=0};
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake());
  const LK=()=>{try{return JSON.parse(store.get('look'))}catch{return null}};
@@ -242,6 +254,6 @@ function start(){
  if(store.get('mini')==='off'){gone=1;el.style.display='none'}else bring.style.display='none';measure();
  if(calm){flat();return}
  const root=new URL('.',here?here.src:location.href);
- import(new URL('avatar-body.js?v=4',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
+ import(new URL('avatar-body.js?v=5',root)).then(m=>{B=m;LOOK=LK()||(MODEL?m.LEHENGA:m.LOOKS[2]);S=m.stage(el.querySelector('canvas'),LOOK);map();wake();first();dressHash();el.dataset.ready=1}).catch(e=>{console.warn('3D is off here',e);B=null;flat()})}
 const go=()=>(window.requestIdleCallback||(f=>setTimeout(f,300)))(start,{timeout:1500});document.readyState==='complete'?go():addEventListener('load',go);
 })();
