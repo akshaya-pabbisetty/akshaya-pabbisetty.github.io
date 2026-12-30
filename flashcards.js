@@ -136,7 +136,7 @@ const flipper=(host,list,cls,front,backside)=>{if(!host)return;const all=list.ma
   fa.onclick=()=>set(true,true);fz.onclick=e=>{if(!e.target.closest('a'))set(false,true)};host.append(d);return d}),h=hinter(all);let done=0;function stop(){if(!done){done=1;h()}}};
 flipper(document.getElementById('asks'),ASKS,'ask',x=>`<b>${x[0]}</b>`,x=>`<span>${x[1]}</span><small>${x[2]}</small>`);
 document.querySelectorAll('.ask .fa').forEach(e=>e.style.cssText=u('pinstripe',22));
-const badge=x=>`<span class="top"><img src="images/events/${x.img}" alt="Akshaya at ${x.h}" loading="lazy"></span><span class="bd"><span class="kind">${x.kind}</span><b>${x.h}</b><span class="at">${x.at}<br>${x.when}</span></span>`;
+const badge=x=>`<span class="top"><img src="images/events/${x.img}?v=2" alt="Akshaya at ${x.h}" loading="lazy"></span><span class="bd"><span class="kind">${x.kind}</span><b>${x.h}</b><span class="at">${x.at}<br>${x.when}</span></span>`;
 const LAN='<i class="ring"></i><i class="strap"></i><i class="clip"></i>';
 const rail=document.getElementById('rail'),badges=EVENTS.map(x=>{const d=document.createElement('div');d.className='flip badge';d.id='badge-'+x.id;d.innerHTML=`<style>#badge-${x.id}{--strap:${x.cloth.replace('background:','')}}</style><svg class="hook" viewBox="0 0 30 40" aria-hidden="true"><rect x="3" y="1" width="12" height="18" rx="4"/><path d="M9 12V23a7 7 0 0 0 14 0V17"/><circle cx="23" cy="15" r="4"/></svg><div class="hang"><div class="lan">${LAN}</div><button type="button" class="fa" aria-haspopup="dialog">${badge(x)}</button></div>`;d.querySelector('.fa').onclick=()=>event(x,d.querySelector('.fa'));rail.append(d);return d});
 hints.push(hinter(badges));
