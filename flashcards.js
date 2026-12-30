@@ -122,7 +122,7 @@ const stopHints=()=>{while(hints.length)hints.pop()()};let miniSeen=0,miniStop=n
 const EVENTS=[
 ['Office visit','Cloudforce','National Harbor, MD','November 2026','I spoke on a panel about AI in education with other George Mason students.',0,g('#14213D'),'cloudforce-panel.jpg','cloudforce.jpg'],
 ['Office visit','CrowdStrike','Arlington, VA','October 2026','I visited their office with the AI Club. We met the team and learned about their internships.',0,u('redcheck',64),'crowdstrike.jpg','crowdstrike-room.jpg'],
-['Summit','AWS Summit','Washington, DC','Summer 2026','I heard from companies like Red Hat, Elastic and Anthropic, and entered the hackathon with three teammates.','#safersync',g('#6B0F1A'),0],
+['Summit','AWS Summit','Washington, DC','Summer 2026','I heard from companies like Red Hat, Elastic and Anthropic, and entered the hackathon with three teammates.','#safersync',g('#6B0F1A'),'aws.jpg'],
 ['Hackathon','Patriot HackFest','Online, George Mason','November 2026','The theme was life underground. My team planned, built and filmed our idea together.','#hollow',u('tartan',90),0],
 ['Hackathon','VTHacks 14','Virginia Tech','Fall 2026','A student hackathon at Virginia Tech. My team of three built our project in under 24 hours.','#mediz',u('greentartan',90),'vthacks-team.jpg','vthacks.jpg'],
 ['Hackathon','PatriotHacks','George Mason University','February 2026','George Mason’s Valentine’s weekend hackathon, held together with HackFax.',0,u('pinstripe',22),'patriothacks.jpg','patriothacks-work.jpg']];
