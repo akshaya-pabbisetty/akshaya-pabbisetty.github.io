@@ -45,12 +45,12 @@
 #box{border:0;padding:0;background:none;color:#fff;max-width:none;max-height:none;width:100vw;height:100vh}
 #box::backdrop{background:rgba(20,4,8,.94)}
 #box[open]{display:grid;place-items:center}
-#box img{max-width:92vw;max-height:84vh}
+#box img{display:block;margin:auto;aspect-ratio:var(--r);width:min(92vw,84vh*var(--r),var(--w));height:auto;background-size:100% 100%}
 #box p{text-align:center;margin-top:12px;font-size:15px}
 #box button{position:fixed;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:rgba(20,4,8,.7);color:#fff;font:500 24px Poppins,sans-serif;cursor:pointer}
 #x{top:16px;right:16px}#prev{left:16px;top:calc(50% - 26px)}#next{right:16px;top:calc(50% - 26px)}
 @media(max-width:760px){#modeling h1{font-size:clamp(46px,13.5vw,72px)}.gal button{touch-action:manipulation}.album button{min-height:50px}
- #box{height:100dvh;overflow:hidden;touch-action:none}#box img{max-width:100vw;max-height:calc(100dvh - 170px)}
+ #box{height:100dvh;overflow:hidden;touch-action:none}#box img{width:min(100vw,(100dvh - 170px)*var(--r),var(--w))}
  #prev,#next{top:auto;bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px}#prev{left:calc(50% - 74px)}#next{right:calc(50% - 74px)}#box figure{margin-bottom:60px}}
 </style>
 <section class="band dark sari" id="modeling"><div class="wrap">
@@ -66,11 +66,12 @@
 <div class="trim" style="background-image:url(images/cloth/temple.svg)"></div>
 <footer><div class="wrap">© <span id="yr">2026</span> Akshaya Pabbisetty</div></footer>
 <script src="phone.js?v=1"></script>
+<script src="blur.js?v=1"></script>
 <dialog id="box" aria-label="Photo viewer"><figure><img alt=""><p></p></figure><button id="x" aria-label="Close">×</button><button id="prev" aria-label="Previous photo">‹</button><button id="next" aria-label="Next photo">›</button></dialog>
 
 <script>
 {
-/* To add a photo: put it in images/modeling/ and add a line here: file, width, height, description, photographer,
+/* To add a photo: put it in images/modeling/, run tools/photos.py to make the light versions, and add a line here: file, width, height, description, photographer,
    size (xl, tall, mid, small or tiny) and how far down the photo to center the crop (0 is the top, 100 the bottom). */
 const T='Tejas Sai Pallavalli',H='Hari Vemula Photography';
 const PHOTOS=[
@@ -93,10 +94,10 @@ const PHOTOS=[
 ['19',1080,1350,'In a pink sequin dress, chin resting on her hand',H,'midxl',30],
 ['09',1080,1350,'In a burgundy slip dress against a red backdrop',H,'mid',20],
 ['13',1080,1350,'Seated on a red velvet sofa under a chandelier',H,'mid',40]];
-const $=i=>document.getElementById(i),box=$('box'),img=box.querySelector('img'),cap=box.querySelector('p');
+const $=i=>document.getElementById(i),B=window.BLUR||{},jpg="this.onerror=null;this.src=this.dataset.j",box=$('box'),img=box.querySelector('img'),cap=box.querySelector('p');
 let at=0;
-const show=i=>{at=(i+PHOTOS.length)%PHOTOS.length;const p=PHOTOS[at];img.src=`images/modeling/${p[0]}.jpg`;img.alt=p[3];cap.textContent='Photo: '+p[4]};
-$('gal').innerHTML=PHOTOS.map((p,i)=>`<button type="button" class="${p[5]}" data-i="${i}"><img style="object-position:50% ${p[6]}%" src="images/modeling/${p[0]}.jpg" width="${p[1]}" height="${p[2]}" alt="${p[3]}" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg></button>`).join('');
+const show=i=>{at=(i+PHOTOS.length)%PHOTOS.length;const p=PHOTOS[at];img.removeAttribute('src');img.style.setProperty('--r',(p[1]/p[2]).toFixed(4));img.style.setProperty('--w',p[1]+'px');img.style.backgroundImage=`url(images/modeling/s/${p[0]}.webp),url(${B['modeling/'+p[0]]||''})`;img.onerror=()=>{img.onerror=null;img.src=`images/modeling/${p[0]}.jpg`};img.src=`images/modeling/${p[0]}.webp`;img.alt=p[3];cap.textContent='Photo: '+p[4]};
+$('gal').innerHTML=PHOTOS.map((p,i)=>`<button type="button" class="${p[5]}" data-i="${i}"><img style="object-position:50% ${p[6]}%;background:url(${B['modeling/'+p[0]]||''}) 50% ${p[6]}%/cover" src="images/modeling/s/${p[0]}.webp" data-j="images/modeling/${p[0]}.jpg" onerror="${jpg}" width="${p[1]}" height="${p[2]}" alt="${p[3]}" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg></button>`).join('');
 $('gal').onclick=e=>{const b=e.target.closest('button');if(b)start(+b.dataset.i)};
 let undo=()=>{};const start=i=>{show(i);undo=backClose(()=>box.close());box.showModal()};box.addEventListener('close',()=>undo());
 /* swipe: left and right for the next photo, down to close */
